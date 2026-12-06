@@ -81,6 +81,15 @@ def load(con):
         "SELECT slug, price_tiers, meal_periods, sunday_participation,"
         " reservation_link, website, listing_url, cuisines FROM restaurants")}
 
+    # The Google place_id is the one key the owner's other sites share (nyc-deals
+    # ADR 0003): the page uses it to show their badges and to open a
+    # `#place=<place_id>` link from them. A place_id two venues share is left
+    # out: one of the two matches is wrong and nothing here says which, so it
+    # must not borrow the other sites' badges or answer their links.
+    pid_count = {}
+    for (pid,) in con.execute("SELECT place_id FROM venues WHERE place_id IS NOT NULL"):
+        pid_count[pid] = pid_count.get(pid, 0) + 1
+
     rows = []
     for v in con.execute(
         "SELECT * FROM venues ORDER BY prestige DESC, award_count DESC, name"
@@ -108,6 +117,7 @@ def load(con):
             "rating": v["rating"],
             "ratings_total": v["user_ratings_total"],
             "resolution": v["resolution"],
+            "place_id": v["place_id"] if pid_count.get(v["place_id"]) == 1 else None,
             # Only Restaurant Week rows have a parsed menu to tag, so this is
             # absent rather than empty on the rest -- the same rule the row
             # already follows for a missing field.

@@ -121,8 +121,8 @@ def test_the_ended_pill_loses_the_value_green():
 def test_the_stylesheet_and_script_were_cache_busted():
     """index.html and venues.js/css are cached independently; a stale pair is
     how this page once rendered nothing at all."""
-    assert "venues.js?v=16" in HTML
-    assert "venues.css?v=12" in HTML
+    assert "venues.js?v=17" in HTML
+    assert "venues.css?v=13" in HTML
 
 
 # ------------------------------------------------ what the coverage line says
