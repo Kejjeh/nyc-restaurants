@@ -151,7 +151,12 @@ const STATE = {
   shown: PAGE,
   view: 'list',         // 'list' | 'map'
   pinned: null,         // slug of the venue whose card sits under the map
+  place: null,          // a Google place_id from a #place= link on another of the owner's sites
 };
+/* What the owner's other sites say about each restaurant, by place_id: nyc-deals'
+   links.json, through family.js. Null until it loads, or if it never does; the
+   roster is complete without it. */
+let FAMILY = null;
 
 /* ---------- scoring helpers -------------------------------------------- */
 
@@ -245,6 +250,7 @@ function setFilter(key, values) {
 function clearFilters() {
   STATE.filters.clear();
   STATE.threeWay = false;
+  STATE.place = null;
 }
 
 /* ---------- the URL is the state ---------------------------------------- *
@@ -283,6 +289,7 @@ function writeHash() {
   // How far down the list you had read is part of where you were: without it,
   // Back from row 600 lands you at row 120 with no way to tell what happened.
   if (STATE.shown > PAGE) p.set('n', String(STATE.shown));
+  if (STATE.place) p.set('place', STATE.place);
   const s = p.toString();
   history.replaceState(null, '', s ? `#${s}` : location.pathname + location.search);
 }
@@ -322,6 +329,11 @@ function readHash() {
   // which is the same place a visitor with no hash at all starts from.
   const n = Number(p.get('n'));
   if (Number.isInteger(n) && n > PAGE) STATE.shown = Math.min(n, STATE.rows.length);
+  /* A link from another of the owner's sites names one restaurant by place_id.
+     Only one this roster holds: an unknown id is ignored, the same rule as an
+     unknown facet value, rather than a page reading "0 of 1,420". */
+  const place = window.Family ? window.Family.placeFromHash(location.hash) : null;
+  if (place && STATE.rows.some((v) => v.place_id === place)) STATE.place = place;
 }
 
 /* ---------- filtering + sorting ----------------------------------------- */
@@ -343,6 +355,7 @@ function haystack(v) {
    same group becomes unreachable — you could never say "Brooklyn OR Queens".
    Same rule the dashboard uses, and for the same reason. */
 function matches(v, exceptKey) {
+  if (STATE.place) return v.place_id === STATE.place;
   if (STATE.q && !haystack(v).includes(STATE.q)) return false;
   if (STATE.threeWay && v.award_sources.length < 3) return false;
   for (const [key, chosen] of STATE.filters) {
@@ -562,6 +575,15 @@ function renderRow(v) {
   }
   row.append(meta);
 
+  /* The owner's other sites on this restaurant (its NYC Eats score, Omakase
+     rank, a Deal), joined by place_id, never by name. Hrefs go through
+     isHttpURL like every other link here. */
+  if (window.Family && v.place_id) {
+    const fam = window.Family.badgeRow(window.Family.badgesFor(FAMILY, v.place_id, ['roster'])
+      .filter((b) => isHttpURL(b.url)));
+    if (fam) row.append(fam);
+  }
+
   if (v.recognition.length) {
     const det = el('details', 'awards');
     det.append(el('summary', null,
@@ -653,6 +675,7 @@ function renderActive() {
   box.textContent = '';
   const chips = [];
   if (STATE.threeWay) chips.push(['Named by all three juries', () => { STATE.threeWay = false; }]);
+  if (STATE.place) chips.push(['One restaurant, from a link', () => { STATE.place = null; }]);
   for (const [key, set] of STATE.filters) {
     for (const val of set) {
       chips.push([val, () => {
@@ -1074,6 +1097,13 @@ async function boot() {
   // but before the first render, so a restored page draws once.
   readHash();
   if (STATE.view === 'map') setView('map'); else apply();
+  /* Extra, never required: redraw once the other sites' badges arrive. */
+  if (window.Family) {
+    window.Family.loadLinks().then((links) => {
+      FAMILY = links;
+      if (links && STATE.view === 'list') apply();
+    });
+  }
 }
 
 boot();

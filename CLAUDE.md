@@ -41,6 +41,9 @@ Runbooks in `.claude/commands/`: `/smoke` (post-change checks), `/weekly-refresh
 - `src/export_venues.py` — roster payload → `docs/data/venues.json`.
 - `src/diff_report.py` — week-over-week diff; feeds `src/job_summary.py` → GitHub Actions summary.
 - `docs/venues.js` + `index.html` — roster page (no third-party origins in CSP; hand-rolled SVG map).
+- `docs/family.js` — badges from the owner's other sites and `#place=<place_id>` links, read from nyc-deals'
+  `links.json` (same origin). Copied identically from nyc-deals; tested by `tests/test_family_js.py`.
+  `venues.json` carries `place_id` for this (left null where two venues share one).
 - `docs/app.js` + `restaurant-week.html` — season dashboard (Leaflet/CARTO allowed in CSP, lazy-loaded).
 - `.github/workflows/checks.yml` (PR guards) / `refresh.yml` (Mon cron: refresh + commit data).
 
@@ -58,6 +61,9 @@ Runbooks in `.claude/commands/`: `/smoke` (post-change checks), `/weekly-refresh
   `places_cli.py add` bill per Text Search (~$32/1000). Always `--dry-run` first; never run
   `--force` casually. Key comes from env `GOOGLE_PLACES_KEY` or gitignored `config/secrets.py`
   — never commit or print it. Without a key, refresh skips ratings (that's normal; CI has no key).
+  Every billed request is counted first in the shared ledger `~/.nyceats/quota_ledger.json`
+  (`src/google_ledger.py`, copied from omakase; nyc-eats reads the same file), which stops a run at
+  950 calls per SKU per month. Never send a Places request around `fetch_google_ratings.get()`.
 - **Don't Read/Glob large data files into context.** `data/raw/` has ~8,000 JSON files;
   `docs/data/*.json` run 1.2–1.6 MB. Inspect with a targeted `python -c` one-liner instead.
   `.claudeignore` lists these paths on purpose.
