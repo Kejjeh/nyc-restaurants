@@ -36,6 +36,9 @@ import urllib.request
 from math import radians, sin, cos, asin, sqrt
 from pathlib import Path
 
+from google_ledger import (QuotaExhausted, reserve, skus_for_details,
+                           skus_for_text_search)
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "raw" / "google"
 DB = ROOT / "data" / "processed" / "restaurant_week.sqlite"
@@ -149,11 +152,24 @@ def haversine_m(a_lat, a_lng, b_lat, b_lng):
     return 2 * 6371000 * asin(sqrt(h))
 
 
+def billed_skus(url, params):
+    """The legacy SKUs one request to `url` bills (google_ledger counts on the high side)."""
+    if url == TEXT_URL:
+        return skus_for_text_search()
+    if url == DETAILS_URL:
+        return skus_for_details(params.get("fields", ""))
+    raise ValueError(f"no billing rule for {url}; add one before calling it")
+
+
 def get(url, params, tries=3):
     """GET with backoff on OVER_QUERY_LIMIT; returns {"status": "UNKNOWN_ERROR"}
     on exhaustion rather than raising -- every caller branches on "status"."""
     u = f"{url}?{urllib.parse.urlencode(params)}"
+    skus = billed_skus(url, params)
     for i in range(tries):
+        # Counted in the shared ledger before it is sent, every attempt: a retry
+        # is a request too. Raises QuotaExhausted, sending nothing, at the cap.
+        reserve(skus)
         try:
             with urllib.request.urlopen(u, timeout=30) as r:
                 d = json.loads(r.read())
@@ -258,6 +274,8 @@ def fetch_one(slug, name, hood, boro, lat, lng, key, place_id=None):
             return rec
         c, ok, why = best
         rec.update(matched=c, accepted=ok, reason=why)
+    except QuotaExhausted:
+        raise  # stop the run: every later call would be refused too
     except Exception as e:
         rec["error"] = f"{type(e).__name__}: {str(e)[:120]}"
     return rec

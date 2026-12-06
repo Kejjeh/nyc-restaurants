@@ -43,6 +43,7 @@ from pathlib import Path
 from build_venues import postal_key
 from config import in_nyc, in_nyc_zip
 from enrich_recognition import street_key
+from google_ledger import QuotaExhausted
 from fetch_google_ratings import (DETAIL_FIELDS, DETAILS_URL, TEXT_URL,
                                   TEXT_SEARCH_USD_PER_1000, api_key,
                                   flatten, get, name_sim, norm)
@@ -236,6 +237,8 @@ def fetch_one(venue, key):
             return rec
         c, ok, why = best
         rec.update(matched=c, accepted=ok, reason=why)
+    except QuotaExhausted:
+        raise  # stop the run: every later call would be refused too
     except Exception as e:
         rec["error"] = f"{type(e).__name__}: {str(e)[:120]}"
     return rec

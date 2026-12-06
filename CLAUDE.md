@@ -58,6 +58,9 @@ Runbooks in `.claude/commands/`: `/smoke` (post-change checks), `/weekly-refresh
   `places_cli.py add` bill per Text Search (~$32/1000). Always `--dry-run` first; never run
   `--force` casually. Key comes from env `GOOGLE_PLACES_KEY` or gitignored `config/secrets.py`
   — never commit or print it. Without a key, refresh skips ratings (that's normal; CI has no key).
+  Every billed request is counted first in the shared ledger `~/.nyceats/quota_ledger.json`
+  (`src/google_ledger.py`, copied from omakase; nyc-eats reads the same file), which stops a run at
+  950 calls per SKU per month. Never send a Places request around `fetch_google_ratings.get()`.
 - **Don't Read/Glob large data files into context.** `data/raw/` has ~8,000 JSON files;
   `docs/data/*.json` run 1.2–1.6 MB. Inspect with a targeted `python -c` one-liner instead.
   `.claudeignore` lists these paths on purpose.
