@@ -1,7 +1,7 @@
 """The shared Google ledger: every billed Places call this repo makes, counted before it is sent.
 
-Copied, not imported, from the same file in Kejjeh/omakase and Kejjeh/nyc-restaurants
-(the owner's rule is copy-not-package). Keep the copies identical.
+Copied, not imported: the same file is `scripts/shared/google_ledger.py` in Kejjeh/omakase
+(the owner's rule is copy-not-package). Keep the copies identical apart from this paragraph.
 
 Why it exists: omakase, nyc-restaurants and nyc-eats bill one Google account with one
 key, and Google's free allowance is counted per SKU per billing account. Until
