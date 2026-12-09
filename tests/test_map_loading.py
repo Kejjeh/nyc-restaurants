@@ -88,5 +88,5 @@ def test_the_loading_line_is_cleared_before_leaflet_takes_the_container():
 
 def test_the_failure_copy_still_names_both_third_parties_and_the_way_out():
     fn = body_of("openMap")
-    assert "unpkg.com" in fn and "CARTO" in fn
+    assert "unpkg.com" in fn and "OpenStreetMap" in fn
     assert "list view works offline" in fn

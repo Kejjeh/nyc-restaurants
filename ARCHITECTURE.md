@@ -61,7 +61,7 @@ latest snapshots, the roster half compares `docs/data/venues.json` against `git 
   (`boroughs.json`), not Leaflet.
 - `restaurant-week.html` + `app.js` — the **season dashboard** (636 participants). Loads
   `seasons.json` (registry) → `seasons/<code>.json`; falls back to legacy `restaurants.json` if
-  the registry 404s. CSP additionally allows unpkg (Leaflet 1.9.4) and CARTO tiles, both
+  the registry 404s. CSP additionally allows unpkg (Leaflet 1.9.4) and OpenStreetMap tiles (CARTO until 2026-12, when its free tiles began asking for a key), both
   lazy-loaded on first map open.
 - Join is by slug: roster rows with `rw.slug` deep-link to `restaurant-week.html#r=<slug>`.
 

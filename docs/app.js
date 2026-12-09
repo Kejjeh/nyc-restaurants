@@ -2271,13 +2271,16 @@ function syncCompareBtn() {
    entirely self-contained. */
 const LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
 const LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-const TILES = {
-  light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-};
+/* OpenStreetMap's own tiles: free, no key, for light use with the credit shown.
+   CARTO's free basemaps began stamping "API KEY REQUIRED" on every tile in 2026,
+   which is why this is no longer CARTO. OSM has no dark style, so dark mode
+   inverts the tile pane (paintTiles), as nyc-deals, nyc-eats and omakase do.
+   OSM's policy wants the site's address in the Referer; this page sends none
+   by default (<meta name="referrer">), so the tile layer asks for its origin. */
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTR =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
-  '&copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const DARK_TILES = 'invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)';
 
 let MAP = null;
 let MAP_LAYER = null;
@@ -2436,9 +2439,10 @@ function drawMarkers() {
 function paintTiles() {
   if (!MAP || !window.L) return;
   if (MAP_TILES) MAP_TILES.remove();
-  MAP_TILES = L.tileLayer(TILES[isDark() ? 'dark' : 'light'], {
-    attribution: TILE_ATTR, maxZoom: 19, detectRetina: true,
+  MAP_TILES = L.tileLayer(TILE_URL, {
+    attribution: TILE_ATTR, maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
   }).addTo(MAP);
+  MAP.getPane('tilePane').style.filter = isDark() ? DARK_TILES : '';
 }
 
 async function openMap() {
@@ -2454,13 +2458,14 @@ async function openMap() {
   } catch (err) {
     $('#map').innerHTML = '';
     $('#map').append(Object.assign(el('div', 'mapFail'), {
-      textContent: `The map needs to load Leaflet from unpkg.com and tiles from CARTO — ${err.message}. The list view works offline; everything here is also in it.`,
+      textContent: `The map needs to load Leaflet from unpkg.com and tiles from OpenStreetMap — ${err.message}. The list view works offline; everything here is also in it.`,
     }));
     return;
   }
   if (!MAP) {
     $('#map').textContent = '';          // clear the loading line for Leaflet
     MAP = L.map('map', { scrollWheelZoom: false, zoomControl: true });
+    MAP.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');   // the credit, without its flag
     MAP.setView([40.7549, -73.9840], 12);
     paintTiles();
   }
