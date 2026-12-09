@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <!-- Must stay ahead of every link/script below, or they are fetched before the
      policy exists. Everything here is same-origin except the map, which is only
-     ever loaded on demand: Leaflet 1.9.4 from unpkg, raster tiles from CARTO's
-     a/b/c hosts — Leaflet's default {s} set, so a fourth would have to be added
-     here as well as to TILES. There is no inline script or style on the page,
+     ever loaded on demand: Leaflet 1.9.4 from unpkg, raster tiles from
+     tile.openstreetmap.org (one host, no {s} subdomains; keep it in step with
+     TILE_URL). There is no inline script or style on the page,
      so neither directive needs 'unsafe-inline'; the few inline styles the code
      does set are CSSOM property writes, which CSP does not police. -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'none';
   script-src 'self' https://unpkg.com;
   style-src 'self' https://unpkg.com;
-  img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com;
+  img-src 'self' data: https://tile.openstreetmap.org;
   connect-src 'self';
   base-uri 'none';
   form-action 'none'">
@@ -206,13 +206,13 @@
        understate expensive kitchens and overstate casual ones, and are never a substitute for
        checking. Where a restaurant publishes no prices, the gap is left blank rather than guessed.</p>
     <p>Menus are linked to the official PDF, never reproduced here. Personal, non-commercial tool.</p>
-    <p class="siblings">Also in this family: <a href="https://kejjeh.github.io/nyc-food/">NYC Food</a> (every site, one page per neighborhood) · <a href="https://kejjeh.github.io/nyc-eats/">NYC Eats</a> (the wider guide to the four boroughs) · <a href="https://kejjeh.github.io/nyc-restaurants/">Award roster</a> (every Michelin, James Beard and NYT pick) · <a href="https://kejjeh.github.io/omakase/">Cuisine rankings</a> (omakase and Italian, scored on Google, Yelp and the Infatuation).</p>
+    <p class="siblings">Also in this family: <a href="https://kejjeh.github.io/nyc-food/">NYC Food</a> (every site, one page per neighborhood) · <a href="https://kejjeh.github.io/nyc-eats/">NYC Eats</a> (the wider guide to the four boroughs) · <a href="https://kejjeh.github.io/nyc-restaurants/">Award roster</a> (every Michelin, James Beard and NYT pick) · <a href="https://kejjeh.github.io/omakase/">Cuisine rankings</a> (omakase, Italian, pizza, ramen, bagels and dim sum) · <a href="https://kejjeh.github.io/nyc-deals/">NYC Deals</a> (cheap set menus and happy hours) · <a href="https://kejjeh.github.io/nyc-health-grades/">Health grades</a> (the city's inspection grade for each restaurant).</p>
   </div>
 </footer>
 
 <!-- ?v= is bumped whenever app.js or styles.css changes. Without it a cached
      index.html can pair with a fresh app.js — which crashes boot the moment the
      script reaches for an element the stale document does not have. -->
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

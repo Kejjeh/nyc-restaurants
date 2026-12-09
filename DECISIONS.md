@@ -79,7 +79,7 @@ issue threads. Items marked "(inferred)" were reconstructed, not found stated.
   auditable/cheap. (inferred from code; stated for charts in app.js comments)
 - **Two CSP tiers.** The roster page allows no third-party origin at all — which
   forced its hand-rolled SVG borough map (`f1007d4`). The dashboard accepts
-  exactly unpkg (Leaflet) + CARTO tiles, lazy-loaded on first map open.
+  exactly unpkg (Leaflet) + OpenStreetMap tiles (was CARTO until 2026-12), lazy-loaded on first map open.
 - **Third-party URLs are validated (`isHttpURL`) before hitting an href**
   (`4365434`); external links carry `rel="noopener noreferrer"`.
 - **Facet counts are promises** — every number printed on a control must equal

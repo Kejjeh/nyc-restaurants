@@ -949,7 +949,7 @@ gap basis with closing-soon in red; markers follow the filters, popups link
 straight to booking, and `Details` jumps back to that row in the list.
 
 > **One architectural exception.** Everything else here is dependency-free, but
-> the map loads **Leaflet 1.9.4 from unpkg** and **CARTO basemap tiles** — the
+> the map loads **Leaflet 1.9.4 from unpkg** and **OpenStreetMap tiles** — the
 > only third-party assets on the site. They are fetched *lazily, on first map
 > open*, so the list view still makes **zero external requests**, and if either
 > is unreachable the map shows an explanatory message while the list keeps
@@ -1080,7 +1080,7 @@ page sat blank, without even a loading line. Both pages now bound the fetch
 same sentence a 404 gets. This is the hole the Leaflet load had; the payload
 fetch behind it was not checked at the time.
 
-**The map fails visibly or not at all.** Leaflet and CARTO are the only
+**The map fails visibly or not at all.** Leaflet and OpenStreetMap are the only
 third-party assets on the site and they load on first opening the map. A script
 tag fires `error` when a request is *refused* and nothing at all when it is
 accepted and never answered — which is how a stalled CDN, a captive portal or a

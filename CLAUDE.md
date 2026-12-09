@@ -44,7 +44,7 @@ Runbooks in `.claude/commands/`: `/smoke` (post-change checks), `/weekly-refresh
 - `docs/family.js` — badges from the owner's other sites and `#place=<place_id>` links, read from nyc-deals'
   `links.json` (same origin). Copied identically from nyc-deals; tested by `tests/test_family_js.py`.
   `venues.json` carries `place_id` for this (left null where two venues share one).
-- `docs/app.js` + `restaurant-week.html` — season dashboard (Leaflet/CARTO allowed in CSP, lazy-loaded).
+- `docs/app.js` + `restaurant-week.html` — season dashboard (Leaflet from unpkg + OpenStreetMap tiles allowed in CSP, lazy-loaded; CARTO now wants a key).
 - `.github/workflows/checks.yml` (PR guards) / `refresh.yml` (Mon cron: refresh + commit data).
 
 ## Conventions and gotchas
