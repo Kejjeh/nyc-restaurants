@@ -33,6 +33,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import date
 from math import radians, sin, cos, asin, sqrt
 from pathlib import Path
 
@@ -189,6 +190,8 @@ def judge(cand, name, lat, lng):
     rescues a mid-range hit, and nothing rescues a far one."""
     if lat is None or lng is None:
         return False, "no coordinates on our side to corroborate"
+    if "business_status" in cand and not cand["business_status"]:
+        return False, "not a business: Google gives it no open or closed status"
     d = haversine_m(lat, lng, cand["lat"], cand["lng"])
     s = name_sim(name, cand["name"])
     if d <= NEAR_M:
@@ -247,7 +250,8 @@ def query_for(name, hood, boro):
 
 def fetch_one(slug, name, hood, boro, lat, lng, key, place_id=None):
     rec = {"slug": slug, "query_name": name, "matched": None,
-           "accepted": False, "reason": None, "source": None, "error": None}
+           "accepted": False, "reason": None, "source": None, "error": None,
+           "checked": date.today().isoformat()}
     try:
         if place_id:
             d = get(DETAILS_URL, {"place_id": place_id, "key": key,

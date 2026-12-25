@@ -444,6 +444,19 @@ python src/resolve_venues.py --fetch --limit 50  # needs GOOGLE_PLACES_KEY
 python src/resolve_venues.py                     # apply the cache; no key, no network
 ```
 
+Newer answers come free from NYC Eats, which asks Google about most of these
+restaurants on every refresh and commits what it hears. With a checkout beside
+this one, after each NYC Eats refresh:
+
+```
+python src/import_from_nyc_eats.py --eats ../nyc-eats   # -> data/raw/nyc_eats/google.json
+python src/resolve_venues.py && python src/export_venues.py
+```
+
+Rating, review count and open or closed are replaced, by `place_id`; the season
+dashboard does not read them, so no published grade moves. A participant's
+status follows the programme until its last day and Google after it.
+
 `--dry-run` prints the Text Search string every venue would be sent, marks the
 ones with no address on our side (`!` — only the name and the NYC bounds can
 confirm those), and estimates the bill. It sends nothing and needs no key. The

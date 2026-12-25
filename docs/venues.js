@@ -405,6 +405,26 @@ const HONOR_CLASS = (key) =>
    for the label rather than flattening the two. */
 const TEMPORARY = /CLOSED_TEMPORARILY/i;
 
+/* The footer's account of the data, read from the rows: a year written here by
+   hand said "Michelin 2025" long after stars back to 2006 had been added. */
+function provenance(payload) {
+  const range = (values) => {
+    const seen = values.filter(Boolean).sort();
+    if (!seen.length) return '';
+    return seen[0] === seen[seen.length - 1] ? ` ${seen[0]}` : ` ${seen[0]}–${seen[seen.length - 1]}`;
+  };
+  const years = (source) => range(payload.venues.flatMap((v) =>
+    v.recognition.filter((r) => r.source === source).map((r) => r.year)));
+  const checked = payload.venues
+    .map((v) => (/checked (\d{4}-\d{2}-\d{2})/.exec(v.status_source || '') || [])[1])
+    .filter(Boolean).sort();
+  return `Built ${payload.generated_at.slice(0, 10)} from the Michelin Guide${years('michelin')}, `
+    + `James Beard Foundation awards${years('james_beard')}, and the New York Times best-restaurant lists${years('nyt')}. `
+    + (checked.length ? `Google ratings and open or closed status last checked ${checked[checked.length - 1]}. ` : '')
+    + `${payload.counts.mappable.toLocaleString()} of ${payload.counts.venues.toLocaleString()} `
+    + `venues have confirmed coordinates.`;
+}
+
 function statusPill(v) {
   const temporary = v.status === 'closed' && TEMPORARY.test(v.status_source || '');
   const label = temporary ? 'Temporarily closed'
@@ -1083,11 +1103,7 @@ async function boot() {
   // row host is missing there is no page to degrade into, and a thrown error
   // is more honest than a silent blank.
   $opt('#rosterCount').textContent = `${payload.counts.venues.toLocaleString()} restaurants`;
-  $opt('#footProvenance').textContent =
-    `Built ${payload.generated_at.slice(0, 10)} from the Michelin 2025 NYC selection, `
-    + `James Beard Foundation awards 1991–2026, and the New York Times Top 100. `
-    + `${payload.counts.mappable.toLocaleString()} of ${payload.counts.venues.toLocaleString()} `
-    + `venues have confirmed coordinates.`;
+  $opt('#footProvenance').textContent = provenance(payload);
 
   renderCoverage();
   renderPresets();

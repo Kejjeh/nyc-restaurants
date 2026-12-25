@@ -79,7 +79,7 @@ def main(argv=None):
     # committed Places cache and needs no key (it only FETCHES with --fetch,
     # which is a manual, billed step -- see the README).
     run("build_venues.py")
-    run("resolve_venues.py")
+    run("resolve_venues.py")      # also applies data/raw/nyc_eats/ (import_from_nyc_eats.py, run by hand)
     run("export_venues.py")
     run("export_site_data.py")    # docs/ payload; must follow tag+recognition
     # The my-list payload shrinks its Google scores toward the ROSTER mean, so

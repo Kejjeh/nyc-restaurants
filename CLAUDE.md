@@ -37,6 +37,9 @@ Runbooks in `.claude/commands/`: `/smoke` (post-change checks), `/weekly-refresh
 - `src/build_db.py` — drops and rebuilds `data/processed/restaurant_week.sqlite` from cached raw files.
 - `src/build_venues.py` — the roster spine: venue merging + the slug Ledger (`data/venue_slugs.json`).
 - `src/resolve_venues.py` — matches award-only venues to Google Places (`--fetch` is billed; default applies cache).
+- `src/import_from_nyc_eats.py` — newer ratings and open/closed status from a nyc-eats checkout's `data/places.json`, by
+  place_id (free, no network) → `data/raw/nyc_eats/google.json`, which `resolve_venues` applies last. After every
+  nyc-eats refresh: run it, then `resolve_venues.py`, then `export_venues.py`. The dashboard does not read it.
 - `src/export_site_data.py` — dashboard payload → `docs/data/seasons/<code>.json`, indexed by `docs/data/seasons.json`.
 - `src/export_venues.py` — roster payload → `docs/data/venues.json`.
 - `src/diff_report.py` — week-over-week diff; feeds `src/job_summary.py` → GitHub Actions summary.
