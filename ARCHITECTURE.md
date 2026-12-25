@@ -34,7 +34,8 @@ nyctourism program API ──► fetch_listing.py ──► data/raw/listing/lat
                          build_venues.py ──► venues (~1,420) + venue_awards (~1,941) tables,
                                 │            data/venue_slugs.json (ledger)
                                 ▼
-                         resolve_venues.py ──► applies data/raw/venues_google/ cache onto venues
+                         resolve_venues.py ──► applies data/raw/venues_google/ cache onto venues,
+                                               then newer answers in data/raw/nyc_eats/google.json
                                 │              (offline by default; --fetch is the billed step)
               ┌─────────────────┴───────────────────┐
               ▼                                     ▼

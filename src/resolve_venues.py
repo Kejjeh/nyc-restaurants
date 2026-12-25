@@ -38,10 +38,11 @@ import shutil
 import sqlite3
 import tempfile
 import time
+from datetime import date
 from pathlib import Path
 
 from build_venues import postal_key
-from config import in_nyc, in_nyc_zip
+from config import PROGRAM_END, in_nyc, in_nyc_zip
 from enrich_recognition import street_key
 from google_ledger import QuotaExhausted
 from fetch_google_ratings import (DETAIL_FIELDS, DETAILS_URL, TEXT_URL,
@@ -54,6 +55,8 @@ CACHE = ROOT / "data" / "raw" / "venues_google"
 # The participants' own cache, written by fetch_google_ratings.py in the
 # SAME record shape -- which is the whole reason this file can read it.
 PARTICIPANTS = ROOT / "data" / "raw" / "google"
+# Newer answers for the same place_ids, copied from NYC Eats by import_from_nyc_eats.py.
+NYC_EATS = ROOT / "data" / "raw" / "nyc_eats" / "google.json"
 
 # With no coordinate to corroborate, the name has to carry the identification,
 # so the bar is higher than fetch_google_ratings.py's 0.55 rescue threshold.
@@ -210,7 +213,8 @@ def fetch_one(venue, key):
     slug, name = venue["venue_slug"], venue["name"]
     rec = {"slug": slug, "query_name": name, "matched": None, "accepted": False,
            "reason": None, "source": None, "error": None,
-           "query_address": venue.get("address")}
+           "query_address": venue.get("address"),
+           "checked": date.today().isoformat()}
     try:
         if venue.get("place_id"):
             d = get(DETAILS_URL, {"place_id": venue["place_id"], "key": key,
@@ -361,6 +365,57 @@ def apply_participant_cache(con, quiet=False):
     return applied
 
 
+def apply_nyc_eats(con, quiet=False):
+    """Lay NYC Eats' newer Google answers over the caches'. Idempotent; no network.
+
+    Rating, review count and open/closed only: names, addresses and coordinates
+    were vetted when the venue was matched. The exception is a venue pinned in
+    config/google_place_ids.json whose cached match is something else, or
+    nothing: the pin is the verification, so its record supplies the place_id.
+
+    A participant's status comes from the programme (apply_participant_cache
+    says why), but only while there is one. Google's answer replaces it once it
+    is dated after the programme's last day: that is how Barano stayed "open"
+    here for months after it had closed for good.
+    """
+    if not NYC_EATS.exists():
+        return 0
+    places = json.loads(NYC_EATS.read_text(encoding="utf-8"))
+    pins = (json.loads(OVERRIDES.read_text(encoding="utf-8")).get("place_ids", {})
+            if OVERRIDES.exists() else {})
+    # A lookup this repo made itself since then is newer still. Records from before
+    # 2026-12-25 carry no date; every one of them is older than NYC Eats' first refresh.
+    ours = {}
+    for f in [*PARTICIPANTS.glob("*.json"), *CACHE.glob("*.json")]:
+        rec = json.loads(f.read_text(encoding="utf-8"))
+        if rec.get("accepted") and rec.get("checked"):
+            pid = rec["matched"]["place_id"]
+            ours[pid] = max(rec["checked"], ours.get(pid, ""))
+    applied = 0
+    for row in con.execute("SELECT venue_slug, rw_slug, place_id, status, status_source"
+                           " FROM venues").fetchall():
+        pin = pins.get(row["venue_slug"]) or pins.get(row["rw_slug"])
+        m = places.get(pin) or places.get(row["place_id"])
+        if not m or ours.get(m["place_id"], "") > m["checked"]:
+            continue
+        status = STATUS_FROM_GOOGLE.get(m["business_status"])
+        listed = (row["status_source"] or "").startswith("restaurant week")
+        if listed and m["checked"] <= PROGRAM_END:
+            status = None
+        con.execute(
+            "UPDATE venues SET place_id = ?, rating = COALESCE(?, rating),"
+            " user_ratings_total = COALESCE(?, user_ratings_total),"
+            " status = COALESCE(?, status), status_source = COALESCE(?, status_source)"
+            " WHERE venue_slug = ?",
+            (m["place_id"], m["rating"], m["user_ratings_total"], status,
+             f"google: {m['business_status']}, checked {m['checked']}" if status else None,
+             row["venue_slug"]))
+        applied += 1
+    if not quiet:
+        print(f"applied {applied} newer Google answers from NYC Eats")
+    return applied
+
+
 def report(con):
     cached = list(CACHE.glob("*.json"))
     todo = unresolved(con)
@@ -432,6 +487,7 @@ def main(argv=None):
 
     apply_participant_cache(con)
     apply_cache(con)
+    apply_nyc_eats(con)
     con.commit()
     con.close()
     shutil.copyfile(tmp, DB)
