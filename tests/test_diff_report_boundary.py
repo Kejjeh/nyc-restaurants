@@ -40,6 +40,7 @@ def summer_roster(n=100):
 
 
 def setup_dirs(tmp_path, old_items, new_items, monkeypatch):
+    import config
     import diff_report
 
     listing = tmp_path / "data" / "raw" / "listing"
@@ -47,9 +48,9 @@ def setup_dirs(tmp_path, old_items, new_items, monkeypatch):
     listing.mkdir(parents=True)
     menus.mkdir(parents=True)
     (tmp_path / "config").mkdir()
-    (tmp_path / "config" / "shortlist.json").write_text(
-        (ROOT / "config" / "shortlist.json").read_text(encoding="utf-8")
-    )
+    shortlist = json.loads((ROOT / "config" / "shortlist.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(config, "SEASON", shortlist["season"])
+    (tmp_path / "config" / "shortlist.json").write_text(json.dumps(shortlist))
     (listing / "snapshot-2026-08-10.json").write_text(json.dumps({"items": old_items}))
     (listing / "snapshot-2027-01-16.json").write_text(json.dumps({"items": new_items}))
     (menus / "manifest.json").write_text(json.dumps({"blue-fin": {"sha256": "abc"}}))
@@ -96,3 +97,19 @@ def test_a_normal_week_still_alerts_on_a_shortlist_drop_and_writes_history(
     assert "dropped (1):" in out
     hist = json.loads((menus / "manifest_history.json").read_text())
     assert hist == {"blue-fin": {"sha256": "abc"}}
+
+
+def test_the_same_restaurants_back_for_the_next_season_are_a_new_season(tmp_path, monkeypatch, capsys):
+    """Bug this prevents (found 2026-12-25): a changeover was seen only when most of the roster
+    was replaced. When most of it returns, every row's weeks and menu differ, and the report
+    was hundreds of lines of last season against this one."""
+    old_items = summer_roster()
+    winter = [{**it, "restaurantInclusionWeek": ["Week 1 (Jan 19 - Jan 24)"]} for it in old_items]
+    diff_report, menus = setup_dirs(tmp_path, old_items, winter, monkeypatch)
+
+    assert diff_report.main() == 0
+    out = capsys.readouterr().out
+    assert "season boundary" in out and "SHORTLIST ALERTS" not in out
+    # A listing that names no weeks at all says nothing about the season.
+    assert not diff_report.new_season(diff_report.index({"items": old_items}),
+                                      {it["slug"]: {} for it in old_items})

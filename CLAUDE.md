@@ -5,7 +5,7 @@ NYC restaurant (1,420 venues — Michelin, James Beard, NYT Top 100), with NYC R
 participation as one nullable column on it. A Python pipeline crawls sources into `data/`,
 builds a SQLite DB, and exports JSON payloads that two static pages in `docs/` (GitHub Pages,
 deploy-from-branch `/docs` on `main`) render client-side. **Current state: working and stable.**
-Summer 2026 season (srw26) ends 2026-09-06. See `HANDOFF.md` for what to do next.
+The last season, Summer 2026 (srw26), ended 2026-09-06; Winter 2027 runs 2027-01-19 to 2027-02-11. See `HANDOFF.md` for what to do next.
 
 ## Commands (verified 2026-09-01, Windows, Python 3.13)
 
@@ -56,7 +56,8 @@ Runbooks in `.claude/commands/`: `/smoke` (post-change checks), `/weekly-refresh
   live in `config/` only. `data/venue_slugs.json` is an append-only identity ledger: never edit,
   never delete entries, never reuse a slug.
 - **`config/season.json` is the only file allowed to carry a season/year.**
-  `tests/test_no_hardcoded_season.py` enforces this. Changeover runbook: README "Season changeover".
+  `tests/test_no_hardcoded_season.py` enforces this. Changeover runbook: README "Season changeover";
+  rehearse it first, offline: `python tools/rehearse_changeover.py CODE LABEL START END`.
 - **ToS (hard rules):** never commit or host menu PDFs (CI fails the run); published menu text
   ≤5% of a menu or 40 chars (`assert_snippet_budget`); ≤1 request/sec to nyctourism (in `config.py`);
   data is for personal, noncommercial use.

@@ -24,8 +24,9 @@ def load_season(path):
     for k in ("code", "label", "year", "start", "book_by", "end", "min_rows"):
         if k not in s:
             raise ValueError(f"season.json missing key: {k}")
-    if not re.fullmatch(r"srw\d{2}", s["code"]):
-        raise ValueError(f"season.json code {s['code']!r} does not match srwNN")
+    # NYC Tourism's own menu folders: srw25 and srw26 in summer, wrw25 in winter.
+    if not re.fullmatch(r"[sw]rw\d{2}", s["code"]):
+        raise ValueError(f"season.json code {s['code']!r} does not match srwNN or wrwNN")
     for k in ("start", "book_by", "end"):
         try:
             datetime.date.fromisoformat(s[k])
@@ -44,6 +45,18 @@ SEASON_START = _season["start"]
 BOOK_BY = _season["book_by"]
 PROGRAM_END = _season["end"]
 MIN_ROWS = _season["min_rows"]
+
+
+def of_this_season(doc, name):
+    """A hand-kept config file that is about one season, or None once that season is over.
+
+    Last season's booking targets and transcribed prices are not facts about the
+    new roster, and resetting them by hand was a step somebody had to remember.
+    """
+    if doc.get("season") == SEASON:
+        return doc
+    print(f"{name} is about {doc.get('season')!r}, not {SEASON}: not used")
+    return None
 
 # Generous bounding box over all five boroughs. Three participants with plainly
 # Manhattan addresses geocode to Oakland CA and San Angelo TX in the source

@@ -87,7 +87,10 @@ def test_season_start_is_published(payload):
 
 
 def test_the_season_bounds_come_from_the_season_file(payload):
-    cfg = json.loads((ROOT / "config" / "season.json").read_text(encoding="utf-8"))
+    """season.json's facts, as the registry keeps them for the season this payload is about:
+    after a changeover season.json is a season ahead of it until the first build."""
+    registry = json.loads((ROOT / "docs" / "data" / "seasons.json").read_text(encoding="utf-8"))
+    [cfg] = [s for s in registry["seasons"] if s["code"] == payload["season_code"]]
     assert payload["season_start"] == cfg["start"]
     assert payload["program_end"] == cfg["end"]
     assert payload["book_by"] == cfg["book_by"]

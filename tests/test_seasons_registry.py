@@ -14,8 +14,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SUMMER = json.loads((ROOT / "config" / "season.json").read_text(encoding="utf-8"))
-WINTER = {"code": "srw27", "label": "Winter 2027", "year": 2027,
+# Both written out: season.json moves on to the next season, and these are about the rules.
+SUMMER = {"code": "srw26", "label": "Summer 2026", "year": 2026, "start": "2026-07-20",
+          "book_by": "2026-08-16", "end": "2026-09-06", "min_rows": 400, "_doc": "not published"}
+WINTER = {"code": "wrw27", "label": "Winter 2027", "year": 2027,
           "start": "2027-01-18", "book_by": "2027-01-24", "end": "2027-02-07",
           "min_rows": 400}
 
@@ -38,7 +40,7 @@ def test_update_registry_upserts_its_own_code_and_leaves_a_foreign_season_alone(
 
     winter = update_registry(None, WINTER, date(2027, 1, 20))
     both = update_registry(winter, SUMMER, date(2027, 1, 20))
-    assert [e["code"] for e in both] == ["srw27", "srw26"]   # newest end first
+    assert [e["code"] for e in both] == ["wrw27", "srw26"]   # newest end first
     assert both[0] == winter[0]                              # untouched, incl. status
     assert both[1]["status"] == "archived"
 
@@ -53,7 +55,7 @@ def test_update_registry_upserts_its_own_code_and_leaves_a_foreign_season_alone(
              "start": "2025-07-21", "book_by": "2025-08-17", "end": "2025-08-17",
              "status": "archived", "file": "seasons/srw25.json"}]
     merged = update_registry(hand + both, WINTER, date(2027, 1, 20))
-    assert [e["code"] for e in merged] == ["srw27", "srw26", "srw25"]
+    assert [e["code"] for e in merged] == ["wrw27", "srw26", "srw25"]
     assert merged[2] == hand[0]
 
 
@@ -83,6 +85,8 @@ def exporter(monkeypatch, tmp_path, payload, *argv):
     import export_site_data as e
 
     monkeypatch.setattr(e, "DOCS_DATA", tmp_path)
+    monkeypatch.setattr(e, "SEASON", SUMMER["code"])
+    monkeypatch.setattr(e, "SEASON_FACTS", SUMMER)
     monkeypatch.setattr(e, "build_payload",
                         lambda: (payload["p"], {"verified": 0, "estimate": 0,
                                                 "none": 0, "urgent": 0,

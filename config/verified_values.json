@@ -1,4 +1,5 @@
 {
+ "season": "srw26",
  "_doc": {
   "purpose": "Hand-verified facts transcribed from reports/rw-final-bookings.md (the decision doc) and the README 'Data caveats' contradiction list. The exporter (src/export_site_data.py) MERGES THESE OVER API-derived fields. The restaurant's own printed materials always win over the listing API.",
   "provenance": "Transcribed 2026-08-01 from reports/rw-final-bookings.md (15 ranked bookings, verified against restaurants' own printed materials via two independent own-site passes) + README 'Data caveats'. EXTENDED 2026-08-03 by a further own-site pass over the highest-value Sunday-dinner candidates; those entries carry a dated note naming the exact sentence relied on. NOTHING here comes from price_sweep -- price_sweep is heuristic triage and may never populate a verified field.",

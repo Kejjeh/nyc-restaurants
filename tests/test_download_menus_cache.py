@@ -5,8 +5,24 @@ import urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MENUS = ROOT / "data" / "raw" / "menus"
-MANIFEST = json.loads((MENUS / "manifest.json").read_text(encoding="utf-8"))
+# Seven entries of the summer 2026 manifest, written out: the first winter refresh prunes the real one.
+MANIFEST = {slug: {"url": f"https://nyc-tourism-public.s3.amazonaws.com/srw26/menus/{file}",
+                   "file": file, "sha256": sha} for slug, (file, sha) in {
+    "blue-fin": ("20975-BlueFin-menu.pdf",
+        "82259537a458d86a7f035ed3a938e12f7f94fcaa546aaa4b180401954df5626a"),
+    "el-coco-chelsea": ("49072-ElCoco-Chelsea-menu.pdf",
+        "09318fd7cc03ecaa76e9922ee03ca5806ebdcfd5ad7db7d536cd9d5f6868e5a8"),
+    "miriam-brooklyn": ("50508-MiriamBrooklyn-menu.pdf",
+        "51efefc32f58d0500cb46a58001803149418451d451c29eebccc4b29c1492b10"),
+    "ammos-estiatorio-grand-central": ("27978-AmmosEstiatorio-GrandCentral-menu.pdf",
+        "8ac632e9edb56d2fa5d59137ef895f185976facfd1b1ad34e50a793440b3fe17"),
+    "markette": ("50477-Markette-menu.pdf",
+        "15c1bcafb08b94b82a7d5ff8465c78a7d98426d3d384296564c0afc0a4734f25"),
+    "la-contenta-oeste": ("44485-LaContentaOeste-menu.pdf",
+        "6cec8704b528409a21d733add036233cee6bba84e1afca837f4890b5ccab4b9e"),
+    "gyu-kaku-midtown": ("44802-Gyu-KakuJapaneseBBQ-Midtown-menu.pdf",
+        "ff002dbb7a04cf58fdc10f69d893781d8878e0055463730330aaae0df3179724"),
+}.items()}
 
 
 def test_plan_action_refetches_when_the_url_moved_season_despite_a_cached_basename():
@@ -14,8 +30,8 @@ def test_plan_action_refetches_when_the_url_moved_season_despite_a_cached_basena
 
     entry = MANIFEST["la-contenta-oeste"]
     assert plan_action(entry["url"], entry, True, 4096) == "skip"
-    # winter reuses the srw26 basename under srw27 -- the cached pdf is last season's
-    winter = entry["url"].replace("srw26", "srw27")
+    # winter reuses the srw26 basename under wrw27 -- the cached pdf is last season's
+    winter = entry["url"].replace("srw26", "wrw27")
     assert plan_action(winter, entry, True, 4096) == "fetch"
     assert plan_action(entry["url"], entry, False, 0) == "fetch"  # file vanished
     assert plan_action(entry["url"], entry, True, 0) == "fetch"  # truncated download
@@ -35,7 +51,7 @@ def test_merge_failure_keeps_the_last_good_pdf_instead_of_erasing_its_sha():
     assert "error" not in entry  # the manifest entry itself is untouched
     assert merge_failure(None, entry["url"], err) == {"url": entry["url"], "error": err}
     # the pdf on disk is last season's, so a failed refetch must not vouch for it
-    winter = entry["url"].replace("srw26", "srw27")
+    winter = entry["url"].replace("srw26", "wrw27")
     assert merge_failure(entry, winter, err) == {"url": winter, "error": err}
 
 
@@ -60,14 +76,14 @@ def test_main_rolls_the_cache_over_a_season_without_losing_a_failed_slugs_sha(
     listing.mkdir()
     menus.mkdir()
     items = json.loads(
-        (ROOT / "data" / "raw" / "listing" / "latest.json").read_text(encoding="utf-8")
+        (ROOT / "data" / "raw" / "listing" / "snapshot-2026-08-10.json").read_text(encoding="utf-8")
     )["items"]
     keep, moved, fails = "blue-fin", "el-coco-chelsea", "miriam-brooklyn"
     bare = "ammos-estiatorio-grand-central"  # still listed, menu pdf not up yet
     rows = {it["slug"]: it for it in items if it["slug"] in (keep, moved, fails, bare)}
     rows[moved] = {
         **rows[moved],
-        "menuFileUrl": rows[moved]["menuFileUrl"].replace("srw26", "srw27"),
+        "menuFileUrl": rows[moved]["menuFileUrl"].replace("srw26", "wrw27"),
     }
     rows[bare] = {**rows[bare], "menuFileUrl": ""}
     (listing / "latest.json").write_text(json.dumps({"items": list(rows.values())}))

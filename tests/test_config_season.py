@@ -17,16 +17,37 @@ def test_season_constants_load_from_season_json():
     import config
 
     raw = json.loads((ROOT / "config" / "season.json").read_text(encoding="utf-8"))
-    season = config.load_season(ROOT / "config" / "season.json")
-    assert season["code"] == raw["code"]
-    # week 2 in snapshot-2026-07-31.json runs Jul 27 - Aug 2 => week 1 = Jul 20
-    assert config.SEASON == "srw26"
-    assert config.SEASON_LABEL == "Summer 2026"
-    assert config.SEASON_YEAR == 2026
-    assert config.SEASON_START == "2026-07-20"
-    assert config.BOOK_BY == "2026-08-16"
-    assert config.PROGRAM_END == "2026-09-06"
-    assert config.MIN_ROWS == 400
+    # Whatever season it names: the refresh runs this suite first, so a test that
+    # knew the season would stop the first run of the next one.
+    assert (config.SEASON, config.SEASON_LABEL, config.SEASON_YEAR, config.SEASON_START,
+            config.BOOK_BY, config.PROGRAM_END, config.MIN_ROWS) == tuple(
+        raw[k] for k in ("code", "label", "year", "start", "book_by", "end", "min_rows"))
+
+
+def test_a_winter_season_loads(tmp_path):
+    """Bug this prevents (found 2026-12-25, before it could happen): the loader took only
+    srwNN, but NYC Tourism files winter menus under wrwNN (wrw25 in January 2025). The
+    winter 2027 changeover would have stopped at its first step."""
+    import config
+
+    p = tmp_path / "season.json"
+    p.write_text(json.dumps({**GOOD, "code": "wrw27", "label": "Winter 2027", "year": 2027, "start": "2027-01-19",
+                             "book_by": "2027-02-11", "end": "2027-02-11"}), encoding="utf-8")
+    assert config.load_season(p)["code"] == "wrw27"
+
+
+def test_last_seasons_hand_kept_facts_are_not_used_for_this_one(capsys):
+    """Booking targets and transcribed prices belong to one season. Emptying both files by
+    hand was a changeover step; forgetting it stamped August end dates on January rows."""
+    import config
+
+    ours = {"season": config.SEASON, "slugs": ["a"]}
+    assert config.of_this_season(ours, "shortlist.json") is ours
+    assert config.of_this_season({"season": "srw99", "slugs": ["a"]}, "shortlist.json") is None
+    assert config.of_this_season({"slugs": ["a"]}, "shortlist.json") is None
+    assert "shortlist.json is about 'srw99'" in capsys.readouterr().out
+    for name in ("shortlist.json", "verified_values.json"):
+        assert json.loads((ROOT / "config" / name).read_text(encoding="utf-8"))["season"], name
 
 
 def test_load_season_rejects_garbage_naming_the_bad_field(tmp_path):
