@@ -47,7 +47,7 @@ from enrich_recognition import street_key
 from google_ledger import QuotaExhausted
 from fetch_google_ratings import (DETAIL_FIELDS, DETAILS_URL, TEXT_URL,
                                   TEXT_SEARCH_USD_PER_1000, api_key,
-                                  flatten, get, name_sim, norm)
+                                  flatten, get, haversine_m, name_sim, norm)
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "processed" / "restaurant_week.sqlite"
@@ -365,11 +365,36 @@ def apply_participant_cache(con, quiet=False):
     return applied
 
 
+MISPLACED_M = 300
+
+
+def house_number(address):
+    """The first number of an address, "12-21" as "1221". street_key drops the 53 of "53 W. 53rd St."."""
+    found = re.search(r"\d[\d-]*", address or "")
+    return found.group().replace("-", "") if found else None
+
+
+def misplaced(row, m):
+    """Is our map position wrong, going by Google's for the same place and the same address?
+
+    The Restaurant Week listing geocodes some addresses badly: Folk, on 6th Avenue in Brooklyn,
+    was drawn on 6th Avenue in Manhattan, 9 km away. Google's point is taken only when its
+    address has our ZIP and our house number, so a different branch never moves a dot.
+    """
+    if None in (row["lat"], row["lng"], m["lat"], m["lng"]):
+        return False
+    zip5, number = postal_key(row["address"]), house_number(row["address"])
+    if not zip5 or zip5 != postal_key(m["address"]) or not number or number != house_number(m["address"]):
+        return False
+    return haversine_m(row["lat"], row["lng"], m["lat"], m["lng"]) > MISPLACED_M
+
+
 def apply_nyc_eats(con, quiet=False):
     """Lay NYC Eats' newer Google answers over the caches'. Idempotent; no network.
 
     Rating, review count and open/closed only: names, addresses and coordinates
-    were vetted when the venue was matched. The exception is a venue pinned in
+    were vetted when the venue was matched. One exception is a map position that
+    is plainly wrong for the venue's own address (misplaced). The other is a venue pinned in
     config/google_place_ids.json whose cached match is something else, or
     nothing: the pin is the verification, so its record supplies the place_id.
 
@@ -391,9 +416,9 @@ def apply_nyc_eats(con, quiet=False):
         if rec.get("accepted") and rec.get("checked"):
             pid = rec["matched"]["place_id"]
             ours[pid] = max(rec["checked"], ours.get(pid, ""))
-    applied = 0
-    for row in con.execute("SELECT venue_slug, rw_slug, place_id, status, status_source"
-                           " FROM venues").fetchall():
+    applied = moved = 0
+    for row in con.execute("SELECT venue_slug, rw_slug, place_id, status, status_source,"
+                           " address, lat, lng FROM venues").fetchall():
         pin = pins.get(row["venue_slug"]) or pins.get(row["rw_slug"])
         m = places.get(pin) or places.get(row["place_id"])
         if not m or ours.get(m["place_id"], "") > m["checked"]:
@@ -410,9 +435,13 @@ def apply_nyc_eats(con, quiet=False):
             (m["place_id"], m["rating"], m["user_ratings_total"], status,
              f"google: {m['business_status']}, checked {m['checked']}" if status else None,
              row["venue_slug"]))
+        if misplaced(row, m):
+            con.execute("UPDATE venues SET lat = ?, lng = ? WHERE venue_slug = ?",
+                        (m["lat"], m["lng"], row["venue_slug"]))
+            moved += 1
         applied += 1
     if not quiet:
-        print(f"applied {applied} newer Google answers from NYC Eats")
+        print(f"applied {applied} newer Google answers from NYC Eats, moved {moved} map dots")
     return applied
 
 

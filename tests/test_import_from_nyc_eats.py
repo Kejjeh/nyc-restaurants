@@ -116,3 +116,27 @@ def test_the_footer_reads_its_years_and_dates_from_the_rows():
     assert "Michelin Guide 2006–2025, James Beard Foundation awards, " in out
     assert "best-restaurant lists 2026. " in out
     assert "last checked 2026-11-09. 1 of 2 venues" in out
+
+
+@pytest.mark.parametrize("address, point, moved", [
+    ("28 Liberty St, New York, NY 10005", (40.62, -74.0), True),       # the listing's geocoding was wrong
+    ("28 Liberty St, New York, NY 10005", (40.7018, -74.0), False),    # 200 m: the same building, seen differently
+    ("30 Rockefeller Plaza, New York, NY 10112", (40.62, -74.0), False),  # another branch says nothing about ours
+    ("28 Liberty St, Brooklyn, NY 11201", (40.62, -74.0), False)])
+def test_a_map_dot_far_from_its_own_address_moves_to_googles_point(address, point, moved):
+    """Folk, on 6th Avenue in Brooklyn, was drawn on 6th Avenue in Manhattan, 9 km away."""
+    ours = {"address": "28 Liberty St., Manhattan, NY, 10005", "lat": 40.7, "lng": -74.0}
+    assert resolve_venues.misplaced(ours, answer(address=address, lat=point[0], lng=point[1])) is moved
+
+
+def test_the_house_number_of_an_address_that_repeats_it():
+    assert resolve_venues.house_number("53 W. 53rd St., Manhattan, NY, 10019") == "53"
+    assert resolve_venues.house_number("Hudson River Park, 25 Eleventh Ave.") == "25"
+    assert resolve_venues.house_number("Lincoln Center") is None
+
+
+def test_no_published_map_dot_is_far_from_googles_point_for_its_address():
+    google = json.loads((ROOT / "data/raw/nyc_eats/google.json").read_text(encoding="utf-8"))
+    venues = json.loads((ROOT / "docs/data/venues.json").read_text(encoding="utf-8"))["venues"]
+    assert [v["name"] for v in venues if v["place_id"] in google
+            and resolve_venues.misplaced(v, google[v["place_id"]])] == []
