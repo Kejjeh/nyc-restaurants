@@ -250,8 +250,11 @@ function setFilter(key, values) {
 function clearFilters() {
   STATE.filters.clear();
   STATE.threeWay = false;
-  STATE.place = null;
+  leavePlace();
 }
+/* A #place= link shows one restaurant and nothing else, so any control that asks for
+   something else has to leave it first, or it does nothing at all. */
+function leavePlace() { STATE.place = null; }
 
 /* ---------- the URL is the state ---------------------------------------- *
 
@@ -355,7 +358,9 @@ function haystack(v) {
    same group becomes unreachable — you could never say "Brooklyn OR Queens".
    Same rule the dashboard uses, and for the same reason. */
 function matches(v, exceptKey) {
-  if (STATE.place) return v.place_id === STATE.place;
+  /* A linked restaurant stands alone. A facet's count is left out of that: ticking
+     a box leaves the link, so the count is what the whole roster would show. */
+  if (STATE.place && !exceptKey) return v.place_id === STATE.place;
   if (STATE.q && !haystack(v).includes(STATE.q)) return false;
   if (STATE.threeWay && v.award_sources.length < 3) return false;
   for (const [key, chosen] of STATE.filters) {
@@ -659,6 +664,7 @@ function renderFacets() {
       cb.id = id;
       cb.checked = Boolean(chosen && chosen.has(val));
       cb.addEventListener('change', () => {
+        leavePlace();
         const set = STATE.filters.get(f.key) || new Set();
         if (cb.checked) set.add(val); else set.delete(val);
         if (set.size) STATE.filters.set(f.key, set); else STATE.filters.delete(f.key);
@@ -695,7 +701,7 @@ function renderActive() {
   box.textContent = '';
   const chips = [];
   if (STATE.threeWay) chips.push(['Named by all three juries', () => { STATE.threeWay = false; }]);
-  if (STATE.place) chips.push(['One restaurant, from a link', () => { STATE.place = null; }]);
+  if (STATE.place) chips.push(['One restaurant, from a link', leavePlace]);
   for (const [key, set] of STATE.filters) {
     for (const val of set) {
       chips.push([val, () => {
@@ -753,7 +759,7 @@ function emptyMessage() {
 }
 
 function apply() {
-  const hits = STATE.rows.filter(matches);
+  const hits = STATE.rows.filter((v) => matches(v));
   hits.sort(SORTS[STATE.sort] || SORTS.prestige);
 
   const box = $('#rows');
@@ -982,6 +988,7 @@ function renderCoverage() {
 function wire() {
   const q = $('#q');
   q.addEventListener('input', () => {
+    leavePlace();
     STATE.q = fold(q.value.trim());
     STATE.shown = PAGE;
     apply();
