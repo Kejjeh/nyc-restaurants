@@ -11,36 +11,37 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-LATEST = ROOT / "data" / "raw" / "listing" / "latest.json"
+# One summer listing, not latest.json: the first winter refresh replaces that one.
+SUMMER = ROOT / "data" / "raw" / "listing" / "snapshot-2026-08-10.json"
 
 
 def weeks_for(slug):
     """The real restaurantInclusionWeek array the exporter would be handed."""
-    for it in json.loads(LATEST.read_text(encoding="utf-8"))["items"]:
+    for it in json.loads(SUMMER.read_text(encoding="utf-8"))["items"]:
         if it["slug"] == slug:
             return it["restaurantInclusionWeek"]
-    raise AssertionError(f"{slug} is not in the live listing any more")
+    raise AssertionError(f"{slug} is not in the summer 2026 listing")
 
 
-def test_end_date_from_weeks_pins_the_live_listings_three_enders():
+def test_end_date_from_weeks_pins_a_real_listings_three_enders():
     from export_site_data import end_date_from_weeks
 
     # blue-fin runs the full extension: "Week 7 (Sept 1 - Sept 6)"
-    assert end_date_from_weeks(weeks_for("blue-fin")) == "2026-09-06"
+    assert end_date_from_weeks(weeks_for("blue-fin"), 2026) == "2026-09-06"
     # meduza-mediterrania stops at "Week 6 (Aug 24 - Aug 31)"
-    assert end_date_from_weeks(weeks_for("meduza-mediterrania")) == "2026-08-31"
+    assert end_date_from_weeks(weeks_for("meduza-mediterrania"), 2026) == "2026-08-31"
     # miriam-brooklyn never took the Aug 10 mass extension: one week only
-    assert end_date_from_weeks(weeks_for("miriam-brooklyn")) == "2026-08-16"
+    assert end_date_from_weeks(weeks_for("miriam-brooklyn"), 2026) == "2026-08-16"
     assert end_date_from_weeks([]) is None
     assert end_date_from_weeks(["Week 4"]) is None
 
     # The month-elided form the parser also handles -- "(Aug 24 - 31)" -- has no
     # live example, so it is pinned synthetically rather than left uncovered.
-    labels = {str(w) for it in json.loads(LATEST.read_text(encoding="utf-8"))["items"]
+    labels = {str(w) for it in json.loads(SUMMER.read_text(encoding="utf-8"))["items"]
               for w in (it.get("restaurantInclusionWeek") or [])}
     assert not [x for x in labels if x.count("Aug") == 1 and "Sept" not in x
                 and "July" not in x]
-    assert end_date_from_weeks(["Week 6 (Aug 24 - 31)"]) == "2026-08-31"
+    assert end_date_from_weeks(["Week 6 (Aug 24 - 31)"], 2026) == "2026-08-31"
 
 
 def test_end_date_from_weeks_takes_the_year_so_a_winter_roster_is_not_stamped_summer():
@@ -51,9 +52,8 @@ def test_end_date_from_weeks_takes_the_year_so_a_winter_roster_is_not_stamped_su
     # SEASON_YEAR would stamp them 2026-01-25 -- a date already in the past, so
     # every restaurant on the roster would render as closed.
     assert end_date_from_weeks(["Week 1 (Jan 19 - Jan 25)"], year=2027) == "2027-01-25"
-    assert end_date_from_weeks(["Week 1 (Jan 19 - Jan 25)"]) == "2026-01-25"
-    assert end_date_from_weeks(weeks_for("blue-fin"), year=config.SEASON_YEAR) \
-        == "2026-09-06"
+    # and with no year given it is the configured season's
+    assert end_date_from_weeks(["Week 1 (Jan 19 - Jan 25)"]) == f"{config.SEASON_YEAR}-01-25"
 
 
 def test_end_dates_outside_the_season_window_name_the_offending_slug_and_date():
@@ -104,7 +104,7 @@ def test_verified_asof_finds_the_date_anywhere_and_refuses_a_dateless_provenance
     from export_site_data import VERIFIED, verified_asof
 
     live = json.loads(VERIFIED.read_text(encoding="utf-8"))["_doc"]["provenance"]
-    assert verified_asof(live) == "2026-08-01"
+    assert verified_asof(live) in live
     # the same fact, reworded -- the positional parse used to return "on" here
     assert verified_asof("Transcribed on 2026-08-01 from reports/…") == "2026-08-01"
     with pytest.raises(SystemExit, match="provenance"):

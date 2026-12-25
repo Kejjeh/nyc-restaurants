@@ -3,7 +3,7 @@ import json
 import subprocess
 import sys
 
-from config import LISTING_DIR, MENUS_DIR
+from config import LISTING_DIR, MENUS_DIR, of_this_season
 
 ROOT = LISTING_DIR.parents[2]
 VENUES = ROOT / "docs" / "data" / "venues.json"
@@ -20,6 +20,18 @@ def season_boundary(old, new):
     """A roster replaced in both directions is a changeover, not a diff: every
     slug would read DROPPED/added and every shortlist alert would be a lie."""
     return len(old - new) > len(old) / 2 and len(new - old) > len(new) / 2
+
+
+def weeks(snap):
+    """Every programme week a listing names, "Week 4 (Aug 10 - Aug 16)" and so on."""
+    return {str(w) for it in snap.values() for w in it.get("restaurantInclusionWeek") or []}
+
+
+def new_season(old, new):
+    """Two listings from different seasons. Most restaurants can come back for the next
+    one, so the roster alone does not show it; not one week in common does."""
+    a, b = weeks(old), weeks(new)
+    return bool(a and b and not a & b) or season_boundary(set(old), set(new))
 
 
 def previous_payload(path=VENUES):
@@ -214,7 +226,7 @@ def main():
     old, new = index(json.loads(old_p.read_text())), index(json.loads(new_p.read_text()))
     added = sorted(set(new) - set(old))
     dropped = sorted(set(old) - set(new))
-    if season_boundary(set(old), set(new)):
+    if new_season(old, new):
         print(f"season boundary — diff suppressed "
               f"(roster replaced: {len(dropped)} dropped, {len(added)} added)")
         # The roster is NOT season-scoped, so a changeover is exactly when its
@@ -230,7 +242,7 @@ def main():
     if not sl_file.exists():
         print(f"WARNING: shortlist not found at {sl_file} — no shortlist alerts")
     if sl_file.exists():
-        sl = set(json.loads(sl_file.read_text())["slugs"])
+        sl = set((of_this_season(json.loads(sl_file.read_text()), sl_file.name) or {}).get("slugs", []))
         alerts = []
         for s_ in sorted(sl):
             if s_ in old and s_ not in new:

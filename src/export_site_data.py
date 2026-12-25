@@ -32,7 +32,7 @@ from pathlib import Path
 # the last extension week (drives the countdown). Both live in config/season.json,
 # which is the only file a season changeover edits.
 from config import (BOOK_BY, GOOGLE_PRIOR, NYC_BOUNDS, PROGRAM_END, SEASON,
-                    SEASON_LABEL, SEASON_START, SEASON_YEAR, sane_coords)
+                    SEASON_LABEL, SEASON_START, SEASON_YEAR, of_this_season, sane_coords)
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "processed" / "restaurant_week.sqlite"
@@ -1140,7 +1140,8 @@ def build_payload():
     licences = load_outdoor()
     offsite, _ = build_offsite()
     google, google_mean = build_google()
-    verified = json.loads(VERIFIED.read_text(encoding="utf-8"))["restaurants"]
+    verified_doc = of_this_season(json.loads(VERIFIED.read_text(encoding="utf-8")), VERIFIED.name)
+    verified = verified_doc["restaurants"] if verified_doc else {}
     # Checked before a single row is built: a figure the dashboard prints as
     # verified must reconcile, and finding out at render time is too late.
     assert_verified_gaps_reconcile(verified)
@@ -1376,8 +1377,7 @@ def build_payload():
         "season_code": SEASON,
         "season_start": SEASON_START,
         "snapshot_date": con_snapshot(),
-        "verified_asof": verified_asof(json.loads(VERIFIED.read_text(encoding="utf-8"))
-                                       ["_doc"]["provenance"]),
+        "verified_asof": verified_asof(verified_doc["_doc"]["provenance"]) if verified_doc else None,
         "book_by": BOOK_BY,
         "program_end": PROGRAM_END,
         "tag_vocabulary": sorted(rules),

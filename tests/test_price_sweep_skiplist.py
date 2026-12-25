@@ -104,8 +104,8 @@ def test_the_skip_list_actually_removes_those_rows_from_the_sweep():
     done = price_sweep.already_analyzed()
     targets = {slug for slug, _w, _t in price_sweep.targets()}
     assert not (targets & done), "a skipped slug reached the crawl list"
-    # and the corrected slug is genuinely one the sweep would otherwise crawl
-    assert "code-red-restaurant-and-lounge" in live_slugs()
+    # and the list names restaurants the sweep would otherwise crawl
+    assert done & live_slugs()
 
 
 def test_underscore_keys_are_comments():

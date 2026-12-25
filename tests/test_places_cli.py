@@ -7,11 +7,13 @@ by slug, so a hand-chosen slug that collides with a participant's would overwrit
 that restaurant's row.
 """
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "data" / "processed" / "restaurant_week.sqlite"
 
 
 def test_slugify_matches_the_shape_a_roster_slug_has():
@@ -75,9 +77,9 @@ def test_roster_slugs_are_read_from_the_built_db_so_the_check_is_current():
     from places_cli import roster_slugs
 
     slugs = roster_slugs()
-    assert "blue-fin" in slugs and "marks-off-madison" in slugs
-    assert "tatiana" not in slugs
-    assert len(slugs) == 636
+    with sqlite3.connect(f"file:{DB}?mode=ro", uri=True) as con:
+        built = {r[0] for r in con.execute("SELECT slug FROM restaurants")}
+    assert set(slugs) == built and len(built) >= 100   # whichever season is built
 
 
 def test_the_committed_config_starts_empty_and_documents_the_entry_shape():

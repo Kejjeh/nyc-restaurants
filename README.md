@@ -522,30 +522,34 @@ for a 2026 one, so it is recorded, not acted on.
 Closed venues stay on the roster with their awards intact — they were earned —
 and the closed penalty keeps them below anywhere you can actually book.
 
-## Season changeover (winter 2027)
+## Season changeover
 
-Ordered. This is the section that will actually be used in January.
+Ordered. The next one is **Winter 2027**: January 19 to February 11, 2027, with the
+full list and reservations opening on January 6 at 10 AM New York time (nyctourism.com,
+read 2026-12-25).
 
-1. **Edit `config/season.json` — and nothing else.** `code`, `label`, `year`,
+1. **Rehearse it.** `python tools/rehearse_changeover.py wrw27 "Winter 2027" 2027-01-19
+   2027-02-11` runs the tests and every offline step on a scratch copy of the repo that
+   already names the new season. About a minute, no network. Fix what it reports first:
+   the refresh runs the same tests before it crawls, so a failure there stops it.
+2. **Edit `config/season.json`, and nothing else.** `code`, `label`, `year`,
    `start`, `book_by`, `end`, `min_rows`. `src/config.py` loads and validates it
-   at import (code must match `srwNN`; the three dates must be ISO; `book_by`
-   must not be after `end`). **Verify `code` against a live `menuFileUrl` value —
-   never assume the next prefix.** If you get it wrong the crawl fails loudly:
-   the season tripwire in `validate_listing()` refuses a listing whose menu URLs
-   don't carry the code.
-2. **Rotate `data/raw/listing/` snapshots.** Cross-season diffs are meaningless.
-   `diff_report` will detect the boundary and suppress the diff for one run
-   anyway, but stale snapshots keep polluting it afterwards.
-3. **Reset `config/shortlist.json` and `config/verified_values.json`.** Both are
-   season-specific by nature: last season's booking targets and last season's
-   hand-transcribed windows are not facts about the new roster.
-   `verified_values.json` `_doc.provenance` must carry a fresh ISO date or the
-   export refuses to run.
+   at import (code must be `srwNN` for summer or `wrwNN` for winter; the three dates
+   must be ISO; `book_by` must not be after `end`). **Verify `code` against a live
+   `menuFileUrl` value.** Winter 2025's menus were under `wrw25/menus/`. If you get it
+   wrong the crawl fails loudly: the season tripwire in `validate_listing()` refuses a
+   listing whose menu URLs don't carry the code.
+3. **The old season's files can stay.** `config/shortlist.json` and
+   `config/verified_values.json` say which `season` they were written for, and are
+   ignored in any other. `diff_report` sees that two listing snapshots share no programme
+   week and skips that diff. For new booking targets or verified windows, replace the
+   file's contents and set its `season`; `verified_values.json` `_doc.provenance` must
+   carry a fresh ISO date or the export refuses to run.
 4. **Menus need no manual step.** `download_menus` keys its cache on the URL, so a
    returning restaurant's new menu is fetched rather than served from the old
    one; the manifest and parsed-progress self-prune to the live roster.
-5. **Re-enable the cron** in `.github/workflows/refresh.yml` if it has been
-   paused by then (see "Automation" below).
+5. **Turn the Monday schedule back on** in `.github/workflows/refresh.yml` (it is paused
+   between seasons, see "Automation" below), and pause it again after the last day.
 6. **Google ratings for new restaurants.** `refresh.py` skips
    `fetch_google_ratings.py` unless `GOOGLE_PLACES_KEY` is in the env, and the
    workflow does not currently pass one. So either add a `GOOGLE_PLACES_KEY`
@@ -574,9 +578,9 @@ Ordered. This is the section that will actually be used in January.
 
 ## Automation
 
-`.github/workflows/refresh.yml` — **the Monday 07:00 ET cron is currently ACTIVE**
-(`cron: '0 11 * * 1'`; GitHub cron is UTC-only and ignores DST, and the season
-ends well inside EDT). Plus `workflow_dispatch` with a `force_menus` input.
+`.github/workflows/refresh.yml` — **the Monday 07:00 ET cron is PAUSED between
+seasons** (the `schedule:` block is commented out; `cron: '0 11 * * 1'` is UTC, so it
+is 06:00 in winter). `workflow_dispatch` still works, with a `force_menus` input.
 Concurrency group `rw-refresh` with `cancel-in-progress: false`, so two refreshes
 can never crawl nyctourism at once and blow the ≤1 req/sec limit.
 
@@ -585,11 +589,8 @@ directory, which would restore stale copies over the three tracked JSON files),
 runs the tests, runs `refresh.py`, builds a job summary that leads with the
 shortlist alerts, runs the PDF guard, and commits with rebase-and-retry.
 
-**Planned, NOT YET DONE:** final refresh around **Sep 5–6**, after which the
-`schedule:` block gets commented out and only `workflow_dispatch` remains.
-Two reasons: GitHub silently auto-disables scheduled workflows after 60 days of
-repo inactivity, and an explicit pause with a comment is self-documenting where a
-silent disable is not. Re-enabling it is step 5 of the changeover.
+It is paused by hand because GitHub silently disables a schedule after 60 days without
+repo activity, and a commented-out block says why where a silent stop does not.
 
 ### The Monday notification (`src/job_summary.py`)
 
@@ -1448,7 +1449,7 @@ docs/       the roster (index.html, venues.js, venues.css) — the front door
             data/seasons/<code>.json  per-season payloads
             data/seasons.json         registry
             data/places.json          my list
-.github/    workflows/refresh.yml — Monday 07:00 ET cron (ACTIVE) + manual dispatch
+.github/    workflows/refresh.yml — Monday 07:00 ET cron (paused between seasons) + manual dispatch
             workflows/checks.yml  — tests + offline guards on every PR and push
 data/raw/   listing snapshots+page cache · details (addresses) · recognition
             (Michelin/JB/NYT source data) · pricesweep (heuristic crawl cache) ·
