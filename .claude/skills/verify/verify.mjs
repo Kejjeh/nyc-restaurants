@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AFTER, ANSWERS, DURING } from './world.mjs';
+import { AFTER, ALDER, ANSWERS, DURING } from './world.mjs';
 
 const DOCS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'docs');
 const CACHE = process.env.NYC_RESTAURANTS_VERIFY_DEPS || join(homedir(), '.cache', 'nyc-restaurants-verify');
@@ -170,10 +170,13 @@ async function roster() {
   p = await open('index.html', { hash });
   await p.until('Back, or a shared link, restores the same view', () => p.list() === 'Birch Alder' && p.$('#sort').value === 'awards');
   p.window.close();
-  p = await open('index.html', { hash: '#place=verify_alder_0001' });
+  p = await open('index.html', { hash: `#place=${ALDER}` });
   await p.until('a link from another site opens that one restaurant', () => p.list() === 'Alder');
   p.press('One restaurant, from a link', '#activeFilters button');
   same('and its chip brings the roster back', total(), '5');
+  p.window.close();
+  p = await open('index.html', { answers: { ...ANSWERS, '/nyc-food/family.json': null } });
+  await p.until('without the packed badge file the three older ones do', () => /Elsewhere: In NYC Eats, old file · Health grade A/.test(p.text(p.card('Alder'))));
   p.window.close();
   p = await open('index.html', { today: AFTER });
   await p.until('after the season the price says it ended', () => p.text(p.card('Birch').querySelector('.pill.rw')) === 'Restaurant Week $45 · ended');

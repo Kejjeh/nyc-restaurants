@@ -14,6 +14,8 @@ const honours = {
   'michelin:recommended': { points: 44, rank: 9, label: 'Michelin recommended' }, 'james_beard:winner': { points: 88, rank: 4, label: 'James Beard winner' },
   'nyt:nyt_100_best': { points: 72, rank: 7, label: 'NYT Top 100' },
 };
+/* As long as a real one: the packed badge file takes no other kind. */
+export const ALDER = 'ChIJverify_alder_restaurant';
 const award = (source, level, year, more = {}) => ({ source, level, award: null, year, rank: null, person: null, url: `https://awards.example/${source}`, ...more });
 const venue = (slug, name, borough, more) => ({ slug, name, borough, neighborhood: null, address: `1 ${slug} St, ${borough}`, lat: null, lng: null, status: 'open', status_source: 'google: OPERATIONAL',
   prestige: 0, top_honor: null, top_honor_label: null, top_honor_year: null, top_honor_is_latest: false, award_count: 0, award_sources: [], first_award_year: null, last_award_year: null,
@@ -29,7 +31,7 @@ export const VENUES = {
     // Named by all three juries. Weighted 4.495.
     venue('alder', 'Alder', 'Manhattan', { prestige: 100, ...top('michelin:3 stars', 2026, true), award_count: 3, award_sources: ['james_beard', 'michelin', 'nyt'], first_award_year: 2019, last_award_year: 2026,
       recognition: [award('michelin', '3 stars', 2026), award('nyt', 'nyt_100_best', 2026, { rank: 4 }), award('james_beard', 'winner', 2019, { award: 'Outstanding Chef', person: 'Test Chef' })],
-      rating: 4.5, ratings_total: 3000, lat: 40.75, lng: -73.98, place_id: 'verify_alder_0001' }),
+      rating: 4.5, ratings_total: 3000, lat: 40.75, lng: -73.98, place_id: ALDER }),
     // Its best honour is an old Beard win, but it holds a star too. The best raw rating, on 20 reviews: weighted 4.459.
     venue('birch', 'Birch Café', 'Brooklyn', { prestige: 88, ...top('james_beard:winner', 2001, false), award_count: 5, award_sources: ['james_beard', 'michelin'], first_award_year: 2001, last_award_year: 2025,
       recognition: [award('michelin', '1 star', 2025), award('james_beard', 'winner', 2001, { award: 'Best Chef' })], rating: 4.9, ratings_total: 20, lat: 40.68, lng: -73.99,
@@ -78,12 +80,23 @@ const REGISTRY = { seasons: [{ code: 'test1', label: 'Test Season', year: 2026, 
 const OLDER = { ...SEASON, season_label: 'Older Season', season_code: 'test0', season_start: '2025-07-20', book_by: '2025-08-16', program_end: '2025-09-06', snapshot_date: '2025-09-06',
   restaurants: [row('gale', 'Gale', 'Queens', 'Astoria', 'Greek', '$30', '2025-09-06', gap(10, 25, 'verified', 40))] };
 
+/* Badges. Every page reads one packed file from the hub (nyc-food ADR 0003): a place is filed under the
+   8 characters before the last of its place_id, and `at` counts from 1 into `values`, 0 for no label. */
+const SITE = (name, repo) => ({ name, url: `https://kejjeh.github.io/${repo}/#place={place_id}` });
+const PACKED = {
+  sites: { roster: SITE('Award roster', 'nyc-restaurants'), eats: SITE('NYC Eats', 'nyc-eats'), grade: SITE('Health grades', 'nyc-health-grades'), hood: SITE('NYC Food', 'nyc-food') },
+  ids: `someone_${ALDER.slice(-9, -1)}`,
+  labels: { roster: { values: ['Three Michelin stars'], at: [0, 1] }, eats: { values: ['Not Alder', 'In NYC Eats'], at: [1, 2] }, grade: { values: ['Health grade A'], at: [0, 1] }, hood: { values: [], at: [0, 0] } },
+};
+
 /* What each address answers. Undefined means the world doesn't know it, and the run fails. */
 export const ANSWERS = {
   '/nyc-restaurants/data/venues.json': VENUES, '/nyc-restaurants/data/seasons.json': REGISTRY, '/nyc-restaurants/data/seasons/test1.json': SEASON, '/nyc-restaurants/data/seasons/test0.json': OLDER,
   '/nyc-restaurants/data/places.json': { generated_at: '2026-08-01T00:00:00+00:00', google_mean: 4.4, google_prior: 150, places: [] },
+  '/nyc-food/family.json': PACKED,
+  // The three files behind it, read only when it can't be had.
   '/nyc-deals/links.json': { sites: { roster: { name: 'Award roster', url: 'https://kejjeh.github.io/nyc-restaurants/#place={place_id}' }, eats: { name: 'NYC Eats', url: 'https://kejjeh.github.io/nyc-eats/#place={place_id}' } },
-    places: { verify_alder_0001: { roster: 'Three Michelin stars', eats: 'In NYC Eats' } } },
-  '/nyc-health-grades/grades.json': { site: { name: 'Health grades', url: 'https://kejjeh.github.io/nyc-health-grades/#place={place_id}' }, places: { verify_alder_0001: { label: 'Health grade A', grade: 'A' } } },
+    places: { [ALDER]: { roster: 'Three Michelin stars', eats: 'In NYC Eats, old file' } } },
+  '/nyc-health-grades/grades.json': { site: { name: 'Health grades', url: 'https://kejjeh.github.io/nyc-health-grades/#place={place_id}' }, places: { [ALDER]: { label: 'Health grade A', grade: 'A' } } },
   '/nyc-food/places.json': { site: { name: 'NYC Food', url: 'https://kejjeh.github.io/nyc-food/#place={place_id}' }, places: {} },
 };
