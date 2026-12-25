@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 import export_site_data as E
+from published import DASHBOARD
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "processed" / "restaurant_week.sqlite"
@@ -157,7 +158,7 @@ def test_published_snippets_stay_apart_in_the_source(real):
 def test_the_tag_vocabulary_is_unchanged_by_this(real):
     """Recovering evidence must not invent or drop a tag anywhere."""
     by, _ = real
-    payload = ROOT / "docs" / "data" / "restaurants.json"
+    payload = DASHBOARD
     if not payload.exists():
         pytest.skip("payload not built")
     pub = json.loads(payload.read_text(encoding="utf-8"))

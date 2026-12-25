@@ -1,4 +1,4 @@
-"""Export the dashboard payload: docs/data/restaurants.json.
+"""Export the dashboard payload: docs/data/seasons/<code>.json, and its registry.
 
 Usage: python src/export_site_data.py [--check] [--quiet] [--allow-shrink]
   --check  build and validate the payload, print the report, write nothing
@@ -40,7 +40,7 @@ TAGS_CONFIG = ROOT / "config" / "dish_tags.json"
 VERIFIED = ROOT / "config" / "verified_values.json"
 SUPPRESS = ROOT / "config" / "recognition_suppress.json"
 JB_RAW = ROOT / "data" / "raw" / "recognition" / "james_beard.json"
-OUT = ROOT / "docs" / "data" / "restaurants.json"
+DOCS_DATA = ROOT / "docs" / "data"
 
 # ToS guards. matched_text is stored with 60 chars of context each side (up to
 # 143 chars) and 97 of 101 item-snippets are an entire dish + description. That
@@ -1541,10 +1541,9 @@ SEASON_FACTS = {"code": SEASON, "label": SEASON_LABEL, "year": SEASON_YEAR,
                 "start": SEASON_START, "book_by": BOOK_BY, "end": PROGRAM_END}
 
 
-def season_paths(out=None):
-    """(season payload, registry), derived from OUT so redirecting it moves all three."""
-    d = (out or OUT).parent
-    return d / "seasons" / f"{SEASON}.json", d / "seasons.json"
+def season_paths():
+    """(season payload, registry), both under DOCS_DATA so redirecting it moves both."""
+    return DOCS_DATA / "seasons" / f"{SEASON}.json", DOCS_DATA / "seasons.json"
 
 
 def rel(path):
@@ -1626,7 +1625,7 @@ def registry_only(check, quiet):
                  else "  (rewritten)")
         print(f"registry      {rel(registry_out)}  ({len(registry)} season(s)){where}")
         print(f"  {SEASON}       {mine['status']} (ends {mine['end']})")
-        print("  no payload touched -- season files and the legacy copy are untouched")
+        print("  no payload touched -- season files are untouched")
     return 0
 
 
@@ -1649,19 +1648,14 @@ def main():
     reg_obj = {"seasons": registry}
     reg_text = json.dumps(reg_obj, ensure_ascii=False, indent=1) + "\n"
 
-    # The season file is what this run published last time; the legacy copy is
-    # only the fallback for a cached frontend, so it cannot set the floor.
-    published = jfile(season_out) or jfile(OUT) or {}
+    # The season file is what this run published last time, so it sets the floor.
+    published = jfile(season_out) or {}
     old_n = len(published.get("restaurants", []))
 
     wrote = []
     if not check:
         assert_not_shrunk(old_n, len(payload["restaurants"]), allow_shrink)
         wrote = [p for p, o, t in ((season_out, payload, text),
-                                   # LEGACY, TEMPORARY: dropped once the frontend
-                                   # reads seasons/ -- until then it is the file
-                                   # every published page actually fetches.
-                                   (OUT, payload, text),
                                    (registry_out, reg_obj, reg_text))
                  if write_if_changed(p, o, t)]
 
@@ -1696,13 +1690,11 @@ def main():
         print(f"recognition   {badged} restaurants ({recog_dropped} rows suppressed)")
         where = ("  (not written: --check)" if check
                  else "  (unchanged, not rewritten)" if not wrote
-                 else f"  ({len(wrote)} of 3 files rewritten)")
+                 else f"  ({len(wrote)} of 2 files rewritten)")
         print(f"payload       {len(text.encode('utf-8')):,} bytes{where}")
         mine = next(s for s in registry if s["code"] == SEASON)
         print(f"  season      {rel(season_out)}  ({mine['status']})")
         print(f"  registry    {rel(registry_out)}  ({len(registry)} season(s))")
-        print(f"  legacy      {rel(OUT)}"
-              "  -- temporary, until the frontend reads seasons/")
 
 
 if __name__ == "__main__":

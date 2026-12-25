@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from export_site_data import sunday_dinner_from_meal_types as sdmt
+from published import DASHBOARD
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
@@ -70,7 +71,7 @@ def test_the_planner_reads_the_derived_fact_not_the_flag():
 
 @pytest.fixture(scope="module")
 def payload():
-    p = ROOT / "docs" / "data" / "restaurants.json"
+    p = DASHBOARD
     if not p.exists():
         pytest.skip("payload not built")
     return json.loads(p.read_text(encoding="utf-8"))

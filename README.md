@@ -166,7 +166,7 @@ succeeds, the payload is well-formed, and the site is wrong.
   what a stale season year looks like from the data side.
 - `assert_not_shrunk()` — refuses to replace a published roster with one under
   80% of its size; `--allow-shrink` is the deliberate override. Measured against
-  the season file, never against the legacy copy.
+  the season file.
 - `scoring_day()` — the rubric's window component counts down from
   `min(today, PROGRAM_END)`, so a post-season re-export cannot silently reshuffle
   every published grade.
@@ -780,8 +780,8 @@ key, so a viewer's choice survives the hop between them.
   same softness matters much more to somebody filtering for escargot. **Filters
   count only the confident claim; search matches both.**
 
-  The payload carries the tag **name** only, never the snippet `restaurants.json`
-  carries with each one. A name is a derived fact and holds none of the menu, so
+  The payload carries the tag **name** only, never the snippet the
+  dashboard payload carries with each one. A name is a derived fact and holds none of the menu, so
   this file stays free of menu text entirely rather than living inside the
   5%-of-a-menu budget the dashboard has to manage. A test asserts every
   published name is a configured tag and that nothing longer than a tag name
@@ -846,9 +846,9 @@ than one season the masthead label becomes a switcher. A run speaks only for its
 own code — every other registry entry is copied through untouched, so a winter
 build cannot rewrite the summer archive.
 
-`docs/data/restaurants.json` is still written as a **TEMPORARY** fallback for
-pages holding a cached `index.html` that boots the old way. It goes when it is
-provably unread.
+The registry is required. Without it the page cannot know which season to open,
+so it names the file that failed and how to rebuild it. Repair it with
+`python src/export_site_data.py --registry-only`, which touches no payload.
 
 Saved lists and plans are namespaced `rw-saved:<code>` / `rw-plan:<code>`, with a
 one-time migration of the legacy unnamespaced keys into `srw26`. Without this,
@@ -1382,8 +1382,8 @@ extracted menu TEXT is acceptable; **hosting the exact PDFs is not**.
    between processes.
 3. Personal/noncommercial use. `docs/` keeps `<meta name="robots" content=
    "noindex">` — this is a personal tool, not a publication.
-4. The dashboard payloads (`docs/data/seasons/*.json`, `docs/data/places.json`,
-   and the temporary `docs/data/restaurants.json`) ship **derived/factual fields
+4. The dashboard payloads (`docs/data/seasons/*.json` and
+   `docs/data/places.json`) ship **derived/factual fields
    only** and carry no `raw_text`, no `menu_items` and no dish/description
    fields. That is now a design choice for payload size and honesty rather than
    a ToS requirement, and `assert_tos_clean()` in `src/export_site_data.py`
@@ -1435,7 +1435,6 @@ docs/       the roster (index.html, venues.js, venues.css) — the front door
             data/seasons/<code>.json  per-season payloads
             data/seasons.json         registry
             data/places.json          my list
-            data/restaurants.json     TEMPORARY legacy fallback
 .github/    workflows/refresh.yml — Monday 07:00 ET cron (ACTIVE) + manual dispatch
             workflows/checks.yml  — tests + offline guards on every PR and push
 data/raw/   listing snapshots+page cache · details (addresses) · recognition

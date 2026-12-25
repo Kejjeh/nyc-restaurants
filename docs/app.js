@@ -1,6 +1,7 @@
 /* NYC Restaurant Week — value dashboard
  *
- * Vanilla JS, no build step, no framework. Renders docs/data/restaurants.json.
+ * Vanilla JS, no build step, no framework. Renders docs/data/seasons/<code>.json,
+ * picked from the registry in docs/data/seasons.json.
  *
  * Two repo-specific traps this file is written around:
  *   1. One slug is "53". Plain objects coerce integer-like keys and REORDER
@@ -13,13 +14,8 @@
 const DATA_DIR = 'data/';
 const REGISTRY_URL = `${DATA_DIR}seasons.json`;
 const PLACES_URL = `${DATA_DIR}places.json`;
-/* The pre-registry payload. A published site can be a build behind this file,
-   and a browser can be holding a cached index.html — either way there may be
-   no seasons.json to fetch, and the single-season page must still come up. */
-const LEGACY_URL = `${DATA_DIR}restaurants.json`;
 /* The only season the un-namespaced localStorage keys can have belonged to:
-   when they were written there was exactly one. Also the namespace used when
-   no registry is there to name one. */
+   when they were written there was exactly one. */
 const LEGACY_SEASON = 'srw26';
 
 /* ---------- helpers ----------------------------------------------------- */
@@ -2549,14 +2545,14 @@ async function fetchJSON(url) {
   }
 }
 
-/** The registry, or [] when there isn't one — which is what a site published
- *  before the exporter wrote seasons.json looks like, and it must still boot
- *  off the legacy single-season payload. */
+/** The seasons this site has published. Throws when there is nothing to open:
+ *  without the registry the page does not know which season to load, and
+ *  guessing one would show it under a name nobody checked. */
 async function loadRegistry() {
-  try {
-    const reg = await fetchJSON(REGISTRY_URL);
-    return (reg.seasons || []).filter((s) => s && s.code && s.file);
-  } catch { return []; }
+  const reg = await fetchJSON(REGISTRY_URL);
+  const seasons = ((reg && reg.seasons) || []).filter((s) => s && s.code && s.file);
+  if (!seasons.length) throw new Error('it lists no seasons');
+  return seasons;
 }
 
 /** The requested code if the registry has it, else the live one, else the
@@ -2747,21 +2743,26 @@ async function boot() {
   // failure path below has to clear it itself.
   $('#rows').append(el('div', 'empty', 'Loading the season…'));
 
-  SEASONS = await loadRegistry();
-  SEASON = SEASONS.length
-    ? chooseSeason(SEASONS, new URLSearchParams(location.hash.replace(/^#/, '')).get('season'))
-    : null;
-  const url = SEASON ? seasonURL(SEASON) : LEGACY_URL;
+  let url = REGISTRY_URL;
+  // The registry has its own, cheaper repair. A full export would fix it too,
+  // and would restate every published grade of a season that has ended.
+  let fix = 'python src/export_site_data.py --registry-only';
   try {
+    SEASONS = await loadRegistry();
+    SEASON = chooseSeason(SEASONS,
+      new URLSearchParams(location.hash.replace(/^#/, '')).get('season'));
+    url = seasonURL(SEASON);
+    fix = 'python src/export_site_data.py';
     DATA = await fetchJSON(url);
   } catch (err) {
     clearRows();
     $('#rows').append(Object.assign(el('div', 'empty'), { textContent:
-      `Could not load ${url} — ${err.message}. Run: python src/export_site_data.py` }));
+      `Could not load ${url} — ${err.message}. Reload to try again. `
+      + `If the file is missing, run: ${fix}` }));
     return;
   }
 
-  loadState(SEASON ? SEASON.code : LEGACY_SEASON);
+  loadState(SEASON.code);
   // Season-agnostic and fetched once: your list is yours whatever season is on
   // screen, and a missing places.json is the ordinary case, not an error.
   PLACES = await loadPlaces();

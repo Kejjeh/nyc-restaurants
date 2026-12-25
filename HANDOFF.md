@@ -173,11 +173,9 @@ Re-read the roster's "In this season" facet value at the same time (see above). 
 Opus. Accept when: new `config/season.json`; listing validates; new `docs/data/seasons/<code>.json`
 exists; srw26 archive entry untouched; suite green.
 
-**P2 — retire the legacy payload.** `docs/data/restaurants.json` is a byte-identical copy of
-`seasons/srw26.json`, written at `src/export_site_data.py:1589` (marked TEMPORARY) and read only
-by the `LEGACY_URL` fallback in `app.js`. Drop the write and the fallback together, in one change.
-Accept when: dashboard still boots with the file deleted, and a `seasons.json` 404 shows the
-actionable error message instead of silently falling back.
+**~~P2 — retire the legacy payload.~~ Done:** `docs/data/restaurants.json` is gone, with
+the write in `src/export_site_data.py` and the fallback in `app.js`. A registry that cannot
+be loaded now says so on the page, with the repair (`--registry-only`).
 
 **P2 — wire `tools/verify_ui_counts.mjs` into CI** (needs Playwright + browser in the runner).
 Accept when: checks.yml runs it headless and green.

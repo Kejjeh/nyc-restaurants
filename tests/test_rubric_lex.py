@@ -25,6 +25,7 @@ from datetime import date
 import pytest
 
 from export_site_data import MAX_WALK_MIN, load_rubric, rubric_for
+from published import DASHBOARD
 
 
 @pytest.fixture(scope="module")
@@ -88,9 +89,8 @@ def test_the_ramp_is_read_from_config_not_hardcoded(cfg):
 def test_the_published_payload_has_no_row_below_neutral():
     """Measured over the real roster, not a synthetic one."""
     import json
-    from pathlib import Path
 
-    p = Path(__file__).resolve().parents[1] / "docs" / "data" / "restaurants.json"
+    p = DASHBOARD
     if not p.exists():
         pytest.skip("payload not built")
     d = json.loads(p.read_text(encoding="utf-8"))

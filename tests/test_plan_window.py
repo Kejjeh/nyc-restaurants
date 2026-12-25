@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+from published import DASHBOARD
+
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
 
@@ -73,7 +75,7 @@ def test_a_payload_without_the_field_still_plans():
 
 @pytest.fixture(scope="module")
 def payload():
-    p = ROOT / "docs" / "data" / "restaurants.json"
+    p = DASHBOARD
     if not p.exists():
         pytest.skip("payload not built")
     return json.loads(p.read_text(encoding="utf-8"))

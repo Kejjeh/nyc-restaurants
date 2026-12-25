@@ -23,6 +23,7 @@ from statistics import fmean
 import pytest
 
 import config
+from published import DASHBOARD
 import resolve_venues
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,7 +184,7 @@ def test_the_roster_and_the_dashboard_shrink_toward_their_own_corpus(payload):
 
     The prior is still shared -- that one IS a single constant -- and each mean
     must still be the mean of the rows its own payload rates."""
-    dash = ROOT / "docs" / "data" / "restaurants.json"
+    dash = DASHBOARD
     if not dash.exists():
         pytest.skip("dashboard payload not built")
     d = json.loads(dash.read_text(encoding="utf-8"))

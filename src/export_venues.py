@@ -11,7 +11,7 @@ still open.
 
 ToS: the Restaurant Week listing (nyctourism.com) is personal/noncommercial and
 must not be republished, so the only listing-derived fields here are the same
-DERIVED/FACTUAL ones docs/data/restaurants.json already carries -- name, place,
+DERIVED/FACTUAL ones the dashboard payload already carries -- name, place,
 price tier, participation. No menu text of any kind reaches this file; a venue's
 menu lives behind the official S3 link on the Restaurant Week page and nowhere
 else. The award records are public facts and are exported with the source URL
@@ -48,7 +48,7 @@ def load(con):
             "url": a["source_url"],
         })
 
-    # Dish tags: the NAMES only, never the snippets restaurants.json carries.
+    # Dish tags: the NAMES only, never the snippets the dashboard payload carries.
     #
     # A tag name is a derived fact -- "this menu mentions game meats" -- and
     # carries none of the menu with it, so this payload stays free of menu text
@@ -192,7 +192,7 @@ def validate(rows, cfg):
                 errors.append(f"{r['slug']}: {k} must never reach this payload")
         # `dishes` is allowed, but ONLY as bare tag names. A dict here would
         # mean somebody started carrying the snippet across from
-        # restaurants.json, and this payload's whole claim is that it holds no
+        # the dashboard payload, and this payload's whole claim is that it holds no
         # menu text at all.
         for key in ("dishes", "dishes_maybe"):
             for d in (r.get(key) or []):
