@@ -178,6 +178,25 @@ async function roster() {
   p = await open('index.html', { answers: { ...ANSWERS, '/nyc-food/family.json': null } });
   await p.until('without the packed badge file the three older ones do', () => /Elsewhere: In NYC Eats, old file · Health grade A/.test(p.text(p.card('Alder'))));
   p.window.close();
+  // The link holds one restaurant until the visitor asks for something else.
+  const linked = async (step) => {
+    p = await open('index.html', { hash: `#place=${ALDER}` });
+    await p.until(step, () => p.list() === 'Alder');
+  };
+  await linked('that link again, to search from');
+  p.set('#q', 'birch', 'input');
+  await p.until('searching after a link searches the whole roster', () => p.list() === 'Birch');
+  check('and the link leaves the address', !p.window.location.hash.includes('place='), p.window.location.hash);
+  p.window.close();
+  await linked('and again, to filter from');
+  const box = p.$$('#facets .facet label').find((l) => p.text(l).startsWith('Brooklyn'));
+  check('the filters are still offered after a link', Boolean(box), p.text('#facets'));
+  if (box) {
+    const promised = p.text(box.querySelector('.facetN'));
+    p.click(box.querySelector('input'));
+    same('and one shows as many as it says', total(), promised);
+  }
+  p.window.close();
   p = await open('index.html', { today: AFTER });
   await p.until('after the season the price says it ended', () => p.text(p.card('Birch').querySelector('.pill.rw')) === 'Restaurant Week $45 · ended');
   check('and so does the banner', /That programme ended Sep 6, 2026/.test(p.text('#coverage')), p.text('#coverage'));
