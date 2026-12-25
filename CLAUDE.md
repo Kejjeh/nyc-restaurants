@@ -132,11 +132,21 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the root (neither exists yet; dec
 
 ## Before you finish any task
 
+Run the `verify` skill first (`node .claude/skills/verify/verify.mjs`, ~5 s, offline): it opens both real pages and uses them. Expect `VERIFY PASSED`. What to build, how it should look and what is worth protecting: `.claude/principles/PRODUCT.md`, `DESIGN.md`, `SECURITY.md`. They are kept out of `docs/` because GitHub Pages publishes that folder.
+
 1. `python -m pytest -q tests/` — must be 574+ passed, 0 failed.
 2. `python src/export_site_data.py --check --quiet && python src/export_venues.py --check --quiet`
 3. If you touched `docs/`: bump `?v=N`, reload both pages locally, and run
    `node tools/verify_ui_counts.mjs` if anything feeds a count.
 4. `git ls-files | grep -ci "\.pdf$"` must print 0. Never stage `config/secrets.py`.
+
+## Lessons from past mistakes
+
+When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short, and drop a line once a test covers it.
+
+- A script that can spend money must reject arguments it doesn't know. An ignored `--dry-run` made a real, billed search (#49).
+- An award has a date. Only the newest edition of a guide is current; an older one shows its year (#61).
+- No silent fallback. A second copy of the data was served without a word when the first failed to load (#62).
 
 ## Model routing
 
