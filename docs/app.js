@@ -216,14 +216,14 @@ const FACETS = [
   // Michelin-only restaurants carry nothing but The Plate — the lowest rung —
   // while reading identically to the 6 with a star.
   { key: 'recognition', title: 'Recognition',   values: (r) => [...new Set((r.recognition || []).map((x) => x.tier))] },
-  // Michelin and NYT are annual guides, so they are always "current" for the
-  // edition held. This facet exists for James Beard, whose honours never
-  // expire but do age — a 1991 nod and a 2026 one are not the same claim.
+  // An honour never expires but it does age: a 1991 nod and a 2026 one are not
+  // the same claim. The newest Michelin or NYT list is always "current"; a star
+  // from an older edition ages like a Beard award.
   { key: 'era',         title: 'Award recency', values: (r) => r.recog_eras || [],
                                                 labels: { current: 'This year or last', recent: 'Last 5 years',
                                                           past: 'Past decade', historic: 'Over 15 years ago' },
-                                                note: 'Michelin and the NYT 100 are annual guides, so they always '
-                                                    + 'count as current. Only James Beard ages here.' },
+                                                note: 'The newest Michelin and NYT 100 lists always count as '
+                                                    + 'current. Older Michelin stars and James Beard awards age.' },
   // Seeded from the exported tag_vocabulary (= config/dish_tags.json keys), so a
   // newly configured tag that matched nothing shows "0" instead of vanishing —
   // a missing chip reads as a broken pipeline rather than as the real answer.
@@ -299,6 +299,23 @@ const RUBRIC_LABEL = {
 };
 const ERA_LABEL = { current: 'This year or last', recent: 'Last 5 years',
                     past: 'Past decade', historic: 'Over 15 years ago' };
+/* Row-pill text for one group of honours: same source, same level, freshest
+   first. An annual guide's newest edition needs no year, because being in it is
+   the current judgement. Anything older gets one, or a star last held in 2009
+   reads exactly like one held today. James Beard is an event, so it is always
+   dated: a '99 semifinalist and a '26 winner should never read the same.
+
+   `=== false`, not falsy: a payload exported before the field existed cannot say
+   which edition is the newest, and unknown must not be rendered as "old". */
+function recogPillText(grp) {
+  const x = grp[0];
+  const dated = x.year && (x.source === 'james_beard' || x.is_latest === false);
+  // Not for Michelin, where the number after "star" is how many stars: "Michelin
+  // star ×3" is a three-star restaurant, not three editions with one.
+  const times = grp.length > 1 && x.source !== 'michelin';
+  return `${x.tier || RECOG_LABEL[x.source] || x.source}`
+    + `${dated ? ` ’${String(x.year).slice(2)}` : ''}${times ? ` ×${grp.length}` : ''}`;
+}
 const MICHELIN_TIERS = ['Michelin star', 'Michelin Bib Gourmand', 'Michelin Plate'];
 const TOP_TIERS = ['Michelin star', 'NYT 100 Best', 'James Beard winner'];
 const labelFor = (facet, v) => (facet.labels && facet.labels[v]) || RECOG_LABEL[v] || v;
@@ -615,16 +632,12 @@ function renderRow(r) {
     if (seenRec.has(key)) return;
     seenRec.add(key);
     const grp = (r.recognition || []).filter((y) => `${y.source}|${y.level}` === key);
-    const n = grp.length;
     // Badges arrive strongest-then-newest, so x is the freshest of its group.
-    // Michelin and NYT are annual guides — the edition year is implied by
-    // being in it at all. James Beard is an event, so it gets dated: a '99
-    // semifinalist and a '26 winner should never read the same.
-    const dated = x.source === 'james_beard' && x.year;
     const aged = x.era === 'past' || x.era === 'historic';
     pills.append(pill(`rec${aged ? ' aged' : ''}`,
-      `${x.tier || RECOG_LABEL[x.source] || x.source}${dated ? ` ’${String(x.year).slice(2)}` : ''}${n > 1 ? ` ×${n}` : ''}`,
+      recogPillText(grp),
       `${x.matched_name || r.name}${x.year ? ` · ${x.year}` : ''}`
+      + `${x.source === 'michelin' && grp.length > 1 ? ` · in ${grp.length} editions` : ''}`
       + `${x.era ? ` · ${ERA_LABEL[x.era]}` : ''}`
       + `${x.name_match_only ? ' · name match only' : ''}`));
   });

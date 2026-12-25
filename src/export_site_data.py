@@ -466,8 +466,8 @@ def rubric_for(r, cfg, today):
 
     # award — the distinction held, decayed by its age. 0 is a fact: they hold
     # none. Recency is not an axis of its own; it is a discount on the award,
-    # so a 1991 semifinalist cannot score what a 2026 one does. Michelin and
-    # the NYT 100 are annual guides and always current, so this only bites JB.
+    # so a 1991 semifinalist cannot score what a 2026 one does. The newest
+    # Michelin or NYT edition is always current; a star from an older one ages.
     top = r.get("recog_top")
     if top:
         base = float(cfg["award"]["tiers"].get(top["tier"], 0))
@@ -959,10 +959,12 @@ PRESTIGE = [
     ("michelin",    r"the plate",     "Michelin Plate"),
 ]
 
-# Michelin and NYT are ANNUAL GUIDES: appearing in the 2025 edition is itself
-# the current judgement, so their era is always "current" for the edition we
-# hold. James Beard is an EVENT -- the honour never expires, but it ages, and
-# that is the distinction this whole block exists to make visible.
+# Michelin and NYT are ANNUAL GUIDES: appearing in the newest edition is itself
+# the current judgement, whatever year is printed on it. That holds for the
+# NEWEST edition only. While michelin.json held 2025 alone, "is in the guide" and
+# "is in the current guide" were the same fact; the 2006-2024 star history
+# separated them, and a star last held in 2009 is an old honour like any other.
+# James Beard is an EVENT -- the honour never expires, but it ages.
 ERA_CURRENT, ERA_RECENT, ERA_PAST = 1, 5, 15
 ERA_LABEL = {"current": "This year or last", "recent": "Last 5 years",
              "past": "Past decade", "historic": "Over 15 years ago"}
@@ -988,11 +990,33 @@ def era_of(year):
             else "past" if age <= ERA_PAST else "historic")
 
 
+def latest_editions(con):
+    """source -> year of the newest selection held, read from the data.
+
+    From `venue_awards`, the whole award universe, and not from `recognition`,
+    which holds only this season's participants: a season nobody from the newest
+    NYT list joined would otherwise promote the previous list to current. It is
+    also the table build_venues dates the roster's badges by, so the two pages
+    cannot disagree about which edition is the newest."""
+    return dict(con.execute(
+        "SELECT source, MAX(year) FROM venue_awards"
+        " WHERE year IS NOT NULL GROUP BY source"))
+
+
+def era_for(source, year, latest):
+    """The newest edition of an annual guide is current by definition. Every
+    other honour -- an older edition included -- is as old as its year."""
+    if source != "james_beard" and year is not None and year == latest.get(source):
+        return "current"
+    return era_of(year)
+
+
 def build_recognition(con, suppressed, jb_awards):
     """slug -> [badge]. Deduped on (source, level, year) so a restaurant with 21
     rows does not render 'Nominee 1996' three times; the distinct awards behind
     a duplicate are folded into that badge's award list."""
     by_slug, dropped = {}, 0
+    latest = latest_editions(con)
     rows = con.execute(
         "SELECT restaurant_slug, source, level, year, source_url, match_confidence,"
         " matched_name, notes FROM recognition "
@@ -1041,7 +1065,11 @@ def build_recognition(con, suppressed, jb_awards):
         for b in badges.values():
             rank, label = prestige_of(b["source"], b["level_raw"], b["level"])
             b["tier_rank"], b["tier"] = rank, label
-            b["era"] = "current" if b["source"] != "james_beard" else era_of(b["year"])
+            b["era"] = era_for(b["source"], b["year"], latest)
+            # Whether the badge may go undated. Same name and same meaning as
+            # the roster's top_honor_is_latest.
+            b["is_latest"] = (b["year"] is not None
+                              and b["year"] == latest.get(b["source"]))
 
     # Strongest first, then most recent -- so badges[0] is the headline and the
     # row pill can show it without the UI re-deriving the ranking.
