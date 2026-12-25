@@ -41,7 +41,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from build_venues import postal_key
+from build_venues import borough_from, postal_key
 from config import PROGRAM_END, in_nyc, in_nyc_zip
 from enrich_recognition import street_key
 from google_ledger import QuotaExhausted
@@ -416,6 +416,30 @@ def apply_nyc_eats(con, quiet=False):
     return applied
 
 
+def set_boroughs(con, quiet=False):
+    """Borough from the ZIP of the address each venue ended up with. Idempotent; no network.
+
+    Runs last, because apply_cache supplies addresses build_venues never saw: 94 venues had
+    an address and a map position and no borough, so the Borough filter could not find them,
+    43 of the NYT Top 100 among them.
+
+    The ZIP also outranks a borough that came with the source. The Beard file writes "New
+    York" for some Brooklyn and Bronx rooms, and the 2026 listing filed the Lower East Side
+    branch of Wabi Nori under Queens. An address without a New York ZIP changes nothing.
+    """
+    changed = 0
+    for row in con.execute("SELECT venue_slug, address, borough FROM venues").fetchall():
+        zip5 = postal_key(row["address"])
+        borough = borough_from(row["address"]) if zip5 and in_nyc_zip(zip5) else None
+        if borough and borough != row["borough"]:
+            con.execute("UPDATE venues SET borough = ? WHERE venue_slug = ?",
+                        (borough, row["venue_slug"]))
+            changed += 1
+    if not quiet:
+        print(f"set the borough of {changed} venues from their ZIP")
+    return changed
+
+
 def report(con):
     cached = list(CACHE.glob("*.json"))
     todo = unresolved(con)
@@ -488,6 +512,7 @@ def main(argv=None):
     apply_participant_cache(con)
     apply_cache(con)
     apply_nyc_eats(con)
+    set_boroughs(con)
     con.commit()
     con.close()
     shutil.copyfile(tmp, DB)

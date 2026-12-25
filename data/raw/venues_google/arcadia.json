@@ -1,19 +1,10 @@
 {
  "slug": "arcadia",
  "query_name": "Arcadia",
- "matched": {
-  "place_id": "ChIJaY1Xsk5fwokRZltGYzlG-oU",
-  "name": "Arcadia Bar and Kitchen",
-  "address": "12-21 Astoria Blvd, Astoria, NY 11102, USA",
-  "rating": 4.6,
-  "user_ratings_total": 457,
-  "business_status": "OPERATIONAL",
-  "lat": 40.7722622,
-  "lng": -73.9292409
- },
- "accepted": true,
- "reason": "name 1.00 in NYC, no address on either side to check",
- "source": "textsearch",
+ "matched": null,
+ "accepted": false,
+ "reason": "hand ruling: Text Search returned Arcadia Bar and Kitchen (12-21 Astoria Blvd, Queens), a different, later business. The awards of 1992-1997 are for Anne Rosenzweig's Arcadia on the Upper East Side; the New York Times wrote about its end on 1998-06-28 (\"Gently, Arcadia Slips Away\"). name_sim() scores a token subset 1.00, so a short name reads as a perfect match against any longer name that contains it.",
+ "source": "hand",
  "error": null,
  "query_address": null
 }
