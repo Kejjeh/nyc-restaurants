@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from export_site_data import OUT_NAME_MIN, _out_sim, outdoor_for
+from published import DASHBOARD
 
 
 def lic(name, lat, lng, street="225 PARK AVENUE SOUTH", sidewalk=False, roadway=False):
@@ -74,10 +75,8 @@ def test_the_published_payload_never_credits_a_flag_to_a_silent_licence():
     """Against the real payload: every restaurant claiming outdoor seating must
     get it from a licence naming that same business."""
     import json
-    from pathlib import Path
     import export_site_data as E
-    root = Path(__file__).resolve().parents[1]
-    payload = root / "docs" / "data" / "restaurants.json"
+    payload = DASHBOARD
     if not payload.exists():
         pytest.skip("payload not built")
     licences = E.load_outdoor()

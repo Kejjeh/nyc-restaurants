@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
+from published import DASHBOARD
+
 ROOT = Path(__file__).resolve().parents[1]
 GOOGLE = ROOT / "data" / "raw" / "google"
-ROSTER = json.loads(
-    (ROOT / "docs" / "data" / "restaurants.json").read_text(encoding="utf-8")
-)["restaurants"]
+ROSTER = json.loads(DASHBOARD.read_text(encoding="utf-8"))["restaurants"]
 
 PLACE = {"slug": "abc-kitchen-mine", "name": "ABC Kitchen",
          "address": "35 E 18th St, New York, NY 10003, USA",

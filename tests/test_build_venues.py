@@ -774,7 +774,7 @@ def test_filters_use_the_confident_claim_only():
 
 
 def test_dishes_are_tag_names_and_never_menu_text():
-    """restaurants.json carries a snippet with each tag, under a 5%-of-a-menu
+    """The dashboard payload carries a snippet with each tag, under a 5%-of-a-menu
     budget. This payload carries the NAME only, so it holds no menu text at all
     and has no budget to manage. A dict here would mean somebody started
     copying the snippet across."""

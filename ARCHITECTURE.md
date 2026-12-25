@@ -40,7 +40,7 @@ nyctourism program API ──► fetch_listing.py ──► data/raw/listing/lat
               ▼                                     ▼
       export_venues.py                       export_site_data.py ──► docs/data/seasons/srw26.json
       → docs/data/venues.json                                        docs/data/seasons.json (registry)
-                                                    │                docs/data/restaurants.json (LEGACY copy)
+                                                    │
                                                     ▼
                                              export_places.py ──► docs/data/places.json (currently empty)
                                                     ▼
@@ -60,8 +60,8 @@ latest snapshots, the roster half compares `docs/data/venues.json` against `git 
   third-party origin**, which is why its map is hand-rolled SVG over committed borough outlines
   (`boroughs.json`), not Leaflet.
 - `restaurant-week.html` + `app.js` — the **season dashboard** (636 participants). Loads
-  `seasons.json` (registry) → `seasons/<code>.json`; falls back to legacy `restaurants.json` if
-  the registry 404s. CSP additionally allows unpkg (Leaflet 1.9.4) and OpenStreetMap tiles (CARTO until 2026-12, when its free tiles began asking for a key), both
+  `seasons.json` (registry) → `seasons/<code>.json`, and names the registry on
+  screen if it cannot be loaded. CSP additionally allows unpkg (Leaflet 1.9.4) and OpenStreetMap tiles (CARTO until 2026-12, when its free tiles began asking for a key), both
   lazy-loaded on first map open.
 - Join is by slug: roster rows with `rw.slug` deep-link to `restaurant-week.html#r=<slug>`.
 

@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from export_site_data import google_row
+from published import DASHBOARD
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
@@ -91,7 +92,7 @@ def test_the_roster_does_not_strike_through_a_temporary_closure():
 # --- the published payload -------------------------------------------------
 
 def test_no_published_row_claims_a_closure_its_source_did_not():
-    payload = ROOT / "docs" / "data" / "restaurants.json"
+    payload = DASHBOARD
     cache = ROOT / "data" / "raw" / "google"
     if not payload.exists() or not cache.exists():
         pytest.skip("payload or cache not built")

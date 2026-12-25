@@ -5,6 +5,8 @@ registry is a MERGE and never a rewrite: an exporter run speaks only for its own
 season code and leaves every other entry exactly as it found it.
 """
 import json
+import shutil
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -77,10 +79,10 @@ def payload_of(n, stamp="2026-08-14T00:00:00+00:00"):
 
 
 def exporter(monkeypatch, tmp_path, payload, *argv):
-    """main() pointed at a throwaway docs/data, since it writes three files."""
+    """main() pointed at a throwaway docs/data, since it writes two files."""
     import export_site_data as e
 
-    monkeypatch.setattr(e, "OUT", tmp_path / "restaurants.json")
+    monkeypatch.setattr(e, "DOCS_DATA", tmp_path)
     monkeypatch.setattr(e, "build_payload",
                         lambda: (payload["p"], {"verified": 0, "estimate": 0,
                                                 "none": 0, "urgent": 0,
@@ -90,7 +92,7 @@ def exporter(monkeypatch, tmp_path, payload, *argv):
     return e
 
 
-def test_main_writes_the_season_payload_the_registry_and_the_legacy_copy(
+def test_main_writes_the_season_payload_and_the_registry_and_nothing_else(
     tmp_path, monkeypatch
 ):
     state = {"p": payload_of(100)}
@@ -99,9 +101,9 @@ def test_main_writes_the_season_payload_the_registry_and_the_legacy_copy(
 
     season = tmp_path / "seasons" / "srw26.json"
     assert len(json.loads(season.read_text(encoding="utf-8"))["restaurants"]) == 100
-    # the legacy file is still written verbatim: the published frontend reads it
-    assert json.loads((tmp_path / "restaurants.json").read_text(encoding="utf-8")) \
-        == json.loads(season.read_text(encoding="utf-8"))
+    # one season, one file: a second copy is a second thing to go stale
+    assert sorted(p.relative_to(tmp_path).as_posix()
+                  for p in tmp_path.rglob("*.json")) == ["seasons.json", "seasons/srw26.json"]
 
     reg = json.loads((tmp_path / "seasons.json").read_text(encoding="utf-8"))["seasons"]
     assert [s["code"] for s in reg] == ["srw26"]
@@ -124,7 +126,6 @@ def test_check_names_both_targets_and_writes_nothing(tmp_path, monkeypatch, caps
 
     assert not (tmp_path / "seasons").exists()
     assert not (tmp_path / "seasons.json").exists()
-    assert not (tmp_path / "restaurants.json").exists()
     printed = capsys.readouterr().out
     assert "seasons/srw26.json" in printed.replace("\\", "/")
     assert "seasons.json" in printed
@@ -150,7 +151,6 @@ def test_registry_only_corrects_the_status_and_writes_no_payload(
     e = exporter(monkeypatch, tmp_path, state, "--quiet")
     e.main()
     season = (tmp_path / "seasons" / "srw26.json").read_bytes()
-    legacy = (tmp_path / "restaurants.json").read_bytes()
 
     # The season has since ended; build_payload must not even be consulted.
     reg = json.loads((tmp_path / "seasons.json").read_text(encoding="utf-8"))["seasons"]
@@ -168,7 +168,6 @@ def test_registry_only_corrects_the_status_and_writes_no_payload(
     reg = json.loads((tmp_path / "seasons.json").read_text(encoding="utf-8"))["seasons"]
     assert reg[0]["status"] == "archived"
     assert (tmp_path / "seasons" / "srw26.json").read_bytes() == season
-    assert (tmp_path / "restaurants.json").read_bytes() == legacy
 
 
 class _FrozenDate(date):
@@ -185,22 +184,62 @@ def test_registry_only_check_writes_nothing(tmp_path, monkeypatch, capsys):
     e.main()
     assert not (tmp_path / "seasons.json").exists()
     assert not (tmp_path / "seasons").exists()
-    assert not (tmp_path / "restaurants.json").exists()
     assert "archived" in capsys.readouterr().out
 
 
-def test_shrink_guard_measures_against_the_season_file_not_the_legacy_copy(
-    tmp_path, monkeypatch
-):
+def test_shrink_guard_measures_against_the_season_file(tmp_path, monkeypatch):
     state = {"p": payload_of(100)}
     e = exporter(monkeypatch, tmp_path, state, "--quiet")
     e.main()
-    # the legacy copy goes stale the moment the frontend stops being served it
-    (tmp_path / "restaurants.json").write_text(
-        json.dumps(payload_of(4)), encoding="utf-8")
-
     state["p"] = payload_of(40)
     with pytest.raises(SystemExit, match="100 -> 40"):
         e.main()
     season = tmp_path / "seasons" / "srw26.json"
     assert len(json.loads(season.read_text(encoding="utf-8"))["restaurants"]) == 100
+
+
+# ------------------------------------------------- the page needs the registry
+
+APP_JS = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("reply,outcome", [
+    ('{"seasons": [{"code": "srw26", "file": "seasons/srw26.json"}]}', "srw26"),
+    ('{"seasons": []}', "it lists no seasons"),
+    ('{}', "it lists no seasons"),
+    ('null', "it lists no seasons"),
+    ('{"seasons": [{"code": "srw26"}]}', "it lists no seasons"),   # names no file
+    (None, "HTTP 404"),
+])
+def test_a_registry_that_cannot_be_used_is_an_error_not_an_empty_list(reply, outcome):
+    """loadRegistry() used to swallow every failure and return [], and boot then
+    opened a second copy of the payload, docs/data/restaurants.json, saying
+    nothing. The copy is gone, so a swallowed failure would be a page with no
+    season and no reason."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    i = APP_JS.index("async function loadRegistry")
+    fn = APP_JS[i:APP_JS.index("\n}\n", i) + 2]
+    fetch = ("throw new Error('HTTP 404');" if reply is None else f"return {reply};")
+    script = (f"const REGISTRY_URL = 'r'; async function fetchJSON() {{ {fetch} }}\n{fn}\n"
+              "loadRegistry().then((s) => console.log(s.map((x) => x.code).join()),"
+              " (e) => console.log(e.message));")
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True,
+                         encoding="utf-8", timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == outcome
+
+
+def test_a_broken_registry_is_repaired_without_regrading_a_finished_season():
+    """The page prints the command that fixes what it could not load. For the
+    registry that must be --registry-only: a full export after a season has
+    ended restates every published grade."""
+    boot = APP_JS[APP_JS.index("async function boot()"):]
+    boot = boot[:boot.index("loadState(")]
+    assert boot.index("--registry-only") < boot.index("await loadRegistry()")
+
+
+def test_the_second_copy_of_the_payload_is_gone():
+    assert not (ROOT / "docs" / "data" / "restaurants.json").exists()
+    assert "restaurants.json" not in APP_JS

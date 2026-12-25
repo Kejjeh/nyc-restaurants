@@ -160,8 +160,8 @@ def test_main_guards_the_write_without_losing_the_generated_at_only_short_circui
                   "google": None} for i in range(n)],
                 "book_by": e.BOOK_BY, "google_mean": 4.5}
 
-    out = tmp_path / "restaurants.json"
-    monkeypatch.setattr(e, "OUT", out)
+    out = tmp_path / "seasons" / f"{e.SEASON}.json"
+    monkeypatch.setattr(e, "DOCS_DATA", tmp_path)
     state = {"payload": payload_of(100, "2026-08-14T00:00:00+00:00")}
     monkeypatch.setattr(e, "build_payload",
                         lambda: (state["payload"], {"verified": 0, "estimate": 0,

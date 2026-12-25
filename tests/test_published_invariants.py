@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+from published import DASHBOARD
+
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "processed" / "restaurant_week.sqlite"
 sys.path.insert(0, str(ROOT / "src"))
@@ -37,7 +39,7 @@ def payload(name):
 
 @pytest.fixture(scope="module")
 def dash():
-    return payload("restaurants.json")["restaurants"]
+    return payload(DASHBOARD)["restaurants"]
 
 
 @pytest.fixture(scope="module")

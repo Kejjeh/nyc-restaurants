@@ -37,7 +37,7 @@ Runbooks in `.claude/commands/`: `/smoke` (post-change checks), `/weekly-refresh
 - `src/build_db.py` — drops and rebuilds `data/processed/restaurant_week.sqlite` from cached raw files.
 - `src/build_venues.py` — the roster spine: venue merging + the slug Ledger (`data/venue_slugs.json`).
 - `src/resolve_venues.py` — matches award-only venues to Google Places (`--fetch` is billed; default applies cache).
-- `src/export_site_data.py` — dashboard payload → `docs/data/seasons/<code>.json` (+ legacy `restaurants.json`).
+- `src/export_site_data.py` — dashboard payload → `docs/data/seasons/<code>.json`, indexed by `docs/data/seasons.json`.
 - `src/export_venues.py` — roster payload → `docs/data/venues.json`.
 - `src/diff_report.py` — week-over-week diff; feeds `src/job_summary.py` → GitHub Actions summary.
 - `docs/venues.js` + `index.html` — roster page (no third-party origins in CSP; hand-rolled SVG map).

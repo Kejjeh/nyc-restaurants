@@ -12,6 +12,7 @@ import pytest
 
 from build_db import reconciled_gaps
 from export_site_data import assert_verified_gaps_reconcile
+from published import DASHBOARD
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,7 +50,7 @@ def test_an_unparseable_tier_keeps_its_cached_value():
 
 def test_every_published_gap_subtracts_from_its_published_comparable():
     """The property, against the real payload rather than a fixture."""
-    payload = ROOT / "docs" / "data" / "restaurants.json"
+    payload = DASHBOARD
     if not payload.exists():
         pytest.skip("payload not built")
     bad = []
