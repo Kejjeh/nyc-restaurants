@@ -228,6 +228,67 @@ def test_shared_links_restore_the_requested_season_before_opening_the_row_or_fil
     assert filtered == ["wrw27", "snow", "plan", "2027-02-02"]
 
 
+def test_a_slow_link_keeps_its_own_address_while_the_other_season_loads():
+    """Changing the sort while a summer link loaded put winter's date on summer: "0 of 1"."""
+    code, shown, by, query, view, sort = page("app.js", """
+        location.hash = '#season=srw26&q=snow&view=plan&sort=name_asc';
+        const pending = events.hashchange();
+        $('#sort').events.change({target: {value: 'walk_asc'}});  // rewrites the address for winter
+        await pending;
+        const p = new URLSearchParams(location.hash.slice(1));
+        console.log(JSON.stringify([SEASON.code, $('#shown').textContent, p.get('by'),
+          p.get('q'), p.get('view'), p.get('sort')]));
+    """, dashboard(), today="2027-01-25")
+    assert code == "srw26"
+    assert shown == "1" and by == "any"
+    assert [query, view, sort] == ["snow", "plan", "name_asc"]
+
+
+def test_a_link_naming_an_unknown_season_still_works_in_an_open_page():
+    """A restaurant link with a mistyped season did nothing and left #r freezing the address."""
+    opened, url, later, filtered = page("app.js", """
+        location.hash = '#r=snow&season=nope';
+        await events.hashchange();
+        const opened = [SEASON.code, EXPANDED.has('snow')], url = location.hash;
+        $('#sort').events.change({target: {value: 'walk_asc'}});
+        const later = location.hash;
+        location.hash = '#season=nope&q=snow';
+        await events.hashchange();
+        console.log(JSON.stringify([opened, url, later, [QUERY, location.hash]]));
+    """, dashboard())
+    assert opened == ["wrw27", True]
+    assert "r=snow" not in url and "season=wrw27" in url
+    assert "sort=walk_asc" in later
+    assert filtered[0] == "snow" and "season=wrw27" in filtered[1]
+
+
+def test_an_unknown_season_link_cancels_a_slower_one():
+    """The older link still landed after the reader had moved on to a newer one."""
+    code, opened = page("app.js", """
+        location.hash = '#season=srw26';
+        const pending = events.hashchange();
+        location.hash = '#r=snow&season=nope';
+        await events.hashchange();
+        await pending;
+        console.log(JSON.stringify([SEASON.code, EXPANDED.has('snow')]));
+    """, dashboard())
+    assert code == "wrw27" and opened
+
+
+def test_picking_a_season_during_a_slow_restaurant_link_frees_the_address():
+    """The abandoned link's #r stayed behind and blocked every later address update."""
+    url = page("app.js", """
+        const pick = seasonSelect();
+        location.hash = '#r=snow&season=srw26';
+        const pending = events.hashchange();
+        pick.value = 'srw26';
+        await pick.events.change();
+        await pending;
+        console.log(JSON.stringify(location.hash));
+    """, dashboard())
+    assert "season=srw26" in url and "r=snow" not in url
+
+
 def test_single_season_copy_and_compare_links_omit_the_season():
     """Restaurant links grew a season parameter even when there was no season choice."""
     replies = dashboard()

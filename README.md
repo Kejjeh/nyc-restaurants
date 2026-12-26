@@ -897,7 +897,7 @@ first than a heuristic $79 computed from a scraped price list at a restaurant's
 cheapest tier. Other sorts include rubric grade, Google weighted, Google raw
 stars, distinction, subway walk and final-list rank.
 
-**Quick views** (★ Saved / My list / The 15 / Closing soon / Verified gaps /
+**Quick views** (★ Saved / My list / Ranked picks / Closing soon / Verified gaps /
 4/5/6 / Sunday / Michelin / Top awards) each set filters *and* sort in one tap
 and are toggles — tapping the active one returns you to everything. `Michelin`
 names all three Michelin rungs because the recognition facet holds tiers now;
