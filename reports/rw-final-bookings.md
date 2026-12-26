@@ -18,7 +18,7 @@ Book: SevenRooms https://www.sevenrooms.com/explore/53/reservations/create/searc
 Book: OpenTable https://www.opentable.com/booking/experiences-availability?rid=1028503&restref=1028503&experienceId=764859
 
 **4. Zuma — $60 dinner · Murray Hill (Grand Central) · every day incl. Sunday · 🔴 BOOK-BY Aug 16 [A window]**
-Same-item 5-part build $100–116 → save ~40–48%. Easiest trip from the Bronx. Skip their $45 lunch (= everyday Ebisu menu).
+Same-item 5-part build $100–116 → save ~40–48%. Skip their $45 lunch (= everyday Ebisu menu).
 Book: https://www.zumarestaurant.com/en/new-york/book-a-table
 
 **5. Casa Lever — $60 dinner · Lever House landmark, Midtown East · M–F only, no Sunday · ⚠ window unconfirmed (API: thru Sep 6)**

@@ -8,7 +8,7 @@ Grades: **[A]** read directly off the restaurant's current menu · **[B]** credi
 ## 1. Bottom line — book these (9 clear the bar; not padded to 10)
 
 1. **Casa Lever — $60 dinner (Mon–Fri only, thru Sep 6).** Largest verified gap: identical dishes à la carte = $107 (fluke $39 + skate $47 + tiramisù $21) → **save $47 (44%)** [A]. Landmark Lever House room. Books easily on Resy.
-2. **Zuma — $60 dinner (book before Aug 16 — see conflicts).** Same-item build $116 → **save $56 (48%)** [A]; tenderloin +$15 still saves 43%. Easiest Bronx trip on the list (Grand Central). *Skip their $45 RW lunch — it's their everyday Ebisu price.*
+2. **Zuma — $60 dinner (book before Aug 16 — see conflicts).** Same-item build $116 → **save $56 (48%)** [A]; tenderloin +$15 still saves 43%. *Skip their $45 RW lunch — it's their everyday Ebisu price.*
 3. **Hawksmoor — $60 two-course lunch (Mon–Fri, thru Sep 6).** Scallops $29 + 10oz strip $55 + fries $12 = $96 → **save $36 (38%)** [A]. "Same menu we always cook" — their words. Vaulted landmark room off Gramercy Park.
 4. **Quality Meats — $60 two-course lunch (thru Aug 16).** Tuna tartare $32 + NY strip $72 = $104 → **save $44 (42%)** [A] — full-size steaks on an RW menu is rare. Steak or nothing: salad + chicken = $60 = zero savings.
 5. **Café Boulud — $60 dinner (Mon–Thu 5–9pm, thru ~Aug 31).** Comparable à la carte $94 → **save $34 (36%)** [A]. Michelin one star (2nd consecutive year) [B]. Caveat: RW menu content verified from the listing extract, not yet posted on their own site.
