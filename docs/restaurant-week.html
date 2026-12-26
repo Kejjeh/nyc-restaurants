@@ -126,8 +126,8 @@
        quiet, and deliberately without the dismiss the estimate banner has. -->
   <div class="banner quiet" id="seasonOver" hidden></div>
   <div class="banner" id="estBanner" hidden>
-    <p><strong>Estimates crowd the top.</strong> This sort mixes verified gaps with heuristic
-       ones, which overstate casual restaurants. Estimates are
+    <p><strong>Estimates can crowd the top.</strong> Sorting by dollar gap can overstate
+       the savings at casual restaurants. Estimates are
        <span class="pill warn">estimate</span>-marked and underlined.</p>
     <div class="bannerActions">
       <button type="button" class="btn" id="verifiedOnly">Show verified only</button>
@@ -157,7 +157,7 @@
     <div class="tiles" id="tiles"></div>
     <div class="chartGrid">
       <figure class="chart" id="chartClose">
-        <figcaption>When restaurants stop serving<span>click a bar to see that day</span></figcaption>
+        <figcaption>Restaurant Week end dates<span>click a bar to see that day</span></figcaption>
         <div class="plot"></div>
       </figure>
       <figure class="chart" id="chartBasis">
@@ -213,6 +213,6 @@
 <!-- ?v= is bumped whenever app.js or styles.css changes. Without it a cached
      index.html can pair with a fresh app.js — which crashes boot the moment the
      script reaches for an element the stale document does not have. -->
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

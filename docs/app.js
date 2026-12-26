@@ -291,7 +291,7 @@ for (const f of FACETS) if (!FILTERS[f.key]) FILTERS[f.key] = new Set();
 const RECOG_LABEL = { michelin: 'Michelin', james_beard: 'James Beard', nyt: 'NYT' };
 const RUBRIC_LABEL = {
   award: 'Award value (aged)', rating: 'Google rating (weighted)',
-  lex: 'Walk to the 4/5/6', window: 'Days left to book',
+  lex: 'Walk to the 4/5/6', window: 'Days left when scored',
 };
 const ERA_LABEL = { current: 'This year or last', recent: 'Last 5 years',
                     past: 'Past decade', historic: 'Over 15 years ago' };
@@ -485,9 +485,13 @@ function seasonPhase() {
   if (SEASON && SEASON.status === 'archived') return 'archive';
   const t = todayISO();
   if (DATA.program_end && t > DATA.program_end) return 'archive';
+  if (DATA.season_start && t < DATA.season_start) return 'upcoming';
   if (DATA.book_by && t > DATA.book_by) return 'extensions';
   return 'core';
 }
+
+const underway = () => ['core', 'extensions'].includes(seasonPhase());
+const windowLabel = () => seasonPhase() === 'archive' ? 'Window ended' : 'Window ends';
 
 function hasEnded(r) {
   return !!(r.end_date && r.end_date < todayISO());
@@ -783,7 +787,7 @@ function renderDetail(r) {
     : r.gap_basis === 'estimate'
       ? `Heuristic estimate — triage only (${r.estimate_confidence || '?'} confidence)`
       : 'No comparable published');
-  rwField('Window ends', r.end_date
+  rwField(windowLabel(), r.end_date
     ? `${fmtDate(r.end_date)}${r.end_date_source === 'printed' ? ' (printed)' : r.end_date_source === 'conflict' ? ' (conservative)' : ' (listing API)'}`
     : 'Not stated', true);
   rwField('Days / service', r.days);
@@ -817,7 +821,7 @@ function renderDetail(r) {
       : null);
   rwField('Outdoor seating', outdoorText(r));
   field(dl, 'Address', r.address || (r.borough ? `${r.borough} — address unavailable` : null));
-  rwField('Final-list rank', r.rank != null ? `#${r.rank} of 15` : null, true);
+  rwField('Final-list rank', r.rank != null ? `#${r.rank}` : null, true);
   rwField('Menu', r.menu_state === 'pdf' ? 'Official PDF published'
     : r.menu_state === 'image_only' ? 'PDF is image-only — not machine-readable'
     : 'No RW menu published');
@@ -996,7 +1000,7 @@ function renderDetail(r) {
   const share = el('button', 'linkBtn', 'Copy link');
   share.type = 'button';
   share.addEventListener('click', async () => {
-    const url = `${location.origin}${location.pathname}#r=${encodeURIComponent(r.slug)}`;
+    const url = `${location.origin}${location.pathname}${restaurantHash(r.slug)}`;
     try {
       await navigator.clipboard.writeText(url);
       share.textContent = 'Link copied';
@@ -1014,10 +1018,18 @@ function renderDetail(r) {
   return d;
 }
 
+// A returning restaurant can have a different price and menu in each season.
+const restaurantHash = (slug) => SEASONS.length > 1 && SEASON
+  ? '#' + new URLSearchParams({ r: slug, season: SEASON.code })
+  : `#r=${encodeURIComponent(slug)}`;
+
 /** Open one restaurant from #r=slug, lifting any filter that would hide it. */
 function openRestaurant(slug) {
   const r = ROWS.find((x) => x.slug === slug);   // slug "53" stays a string
-  if (!r) return false;
+  if (!r) {
+    writeHash(true);  // a departed restaurant must not pin an old #r forever
+    return false;
+  }
   if (!RESULTS.some((x) => x.slug === slug)) {
     clearAll(true);            // the link must win over whatever was filtered
     FILTERS.bookableBy = null;
@@ -1137,7 +1149,8 @@ function buildFacets() {
 
   // Date facet is its own control, not a chipset — but it must still answer to
   // "find a filter", or it's the one group that never disappears when you search.
-  if (FACET_FIND && !'still bookable on date'.includes(FACET_FIND)) {
+  const dateLabel = seasonPhase() === 'archive' ? 'Window ended on or after' : 'Still bookable on';
+  if (FACET_FIND && !fold(`${dateLabel} date`).includes(FACET_FIND)) {
     if (refocus) {
       const again = host.querySelector(
         `.chip[data-facet="${CSS.escape(refocus.facet)}"][data-value="${CSS.escape(refocus.value)}"]`);
@@ -1166,14 +1179,14 @@ function buildFacets() {
   host.append(rsec);
 
   const sec = el('div', 'facet');
-  sec.append(el('h3', null, 'Still bookable on'));
+  sec.append(el('h3', null, dateLabel));
   const wrapEl = el('div', 'dateFacet');
   const input = el('input');
   input.type = 'date';
   input.id = 'bookableBy';
   // The <h3> above names this group, not the control — without a label of its
   // own the input announces as a bare "date".
-  const lab = el('label', 'sr-only', 'Still bookable on');
+  const lab = el('label', 'sr-only', dateLabel);
   lab.htmlFor = input.id;
   wrapEl.append(lab);
   // Bounded by the season itself: no window opens before it starts or survives
@@ -1223,7 +1236,8 @@ const PRESETS = [
     set() { FILTERS.list.add('mine'); },
   },
   {
-    key: 'ranked', label: 'The 15',
+    key: 'ranked', label: 'Ranked picks',
+    show: () => ROWS.some((r) => r.rank != null),
     count: () => ROWS.filter((r) => r.rank != null).length,
     is: () => FILTERS.verdict.has('Ranked pick'),
     set() { FILTERS.verdict.add('Ranked pick'); SORT = 'rank_asc'; },
@@ -1231,7 +1245,7 @@ const PRESETS = [
   {
     key: 'urgent', label: 'Closing soon',
     // Nothing closes once everything has closed.
-    show: () => seasonPhase() !== 'archive',
+    show: underway,
     count: () => ROWS.filter(isUrgent).length,
     is: () => FILTERS.endingBy === urgencyHorizon() && FILTERS.bookableBy === todayISO(),
     set() {
@@ -1242,6 +1256,7 @@ const PRESETS = [
   },
   {
     key: 'verified', label: 'Verified gaps',
+    show: () => ROWS.some((r) => r.gap_basis === 'verified'),
     count: () => ROWS.filter((r) => r.gap_basis === 'verified').length,
     is: () => FILTERS.basis.has('verified'),
     set() { FILTERS.basis.add('verified'); SORT = 'gap_usd_desc'; },
@@ -1322,11 +1337,12 @@ function buildActiveFilters() {
       + (unrated ? ` · ${unrated} unrated hidden` : ''),
       () => { FILTERS.minRating = null; });
   }
+  const archived = seasonPhase() === 'archive';
   if (FILTERS.bookableBy) {
-    add('Open on', fmtDate(FILTERS.bookableBy), () => { FILTERS.bookableBy = null; });
+    add(archived ? 'Ended on or after' : 'Open on', fmtDate(FILTERS.bookableBy), () => { FILTERS.bookableBy = null; });
   }
   if (FILTERS.endingBy) {
-    add('Closes by', fmtDate(FILTERS.endingBy), () => { FILTERS.endingBy = null; });
+    add(archived ? 'Ended by' : 'Closes by', fmtDate(FILTERS.endingBy), () => { FILTERS.endingBy = null; });
   }
   if (FILTERS.savedOnly) {
     add('Shortlist', `${SAVED.size} saved`, () => { FILTERS.savedOnly = false; });
@@ -1523,8 +1539,8 @@ function clearAll(silent) {
 
 /* ---------- URL state (so a filtered view survives a reload / bookmark) -- */
 
-function writeHash() {
-  if (new URLSearchParams(location.hash.replace(/^#/, '')).get('r')) return;
+function writeHash(discardLink = false) {
+  if (!discardLink && new URLSearchParams(location.hash.replace(/^#/, '')).get('r')) return;
   const p = new URLSearchParams();
   // Only written once there is a choice to record, so a single-season site's
   // URLs stay exactly what they were before the registry existed.
@@ -1576,7 +1592,7 @@ function readHash() {
   // refuses a value it cannot parse -- so nothing on screen could clear it.
   const by = p.get('by');
   if (by === 'any') FILTERS.bookableBy = null;
-  else if (isISODate(by)) FILTERS.bookableBy = by;
+  else if (isISODate(by) && (!DATA.season_start || by >= DATA.season_start)) FILTERS.bookableBy = by;
   // parseFloat('abc') is NaN, which is != null and so counted as an active
   // filter, printed a "Rating NaN+" chip, and compared false against every
   // score -- silently dropping every unrated restaurant.
@@ -1667,7 +1683,8 @@ function barsVertical(host, data, onPick, label) {
     ax.textContent = d.label;
     svg.append(ax);
 
-    const text = `${d.n} close ${d.label}${d.urgent ? ' · book first' : ''}`;
+    const text = d.key < todayISO() ? `Ended ${d.label} · ${d.n}`
+      : `${d.n} close ${d.label}${d.urgent ? ' · book first' : ''}`;
     const over = (e) => {
       const r = host.getBoundingClientRect();
       t.show(text, e.clientX - r.left, e.clientY - r.top);
@@ -1797,6 +1814,7 @@ function renderStats() {
   // Past the end, both date tiles become facts about a finished season rather
   // than a countdown: "0 days left" and "0 close by Sep 6" are each false.
   const over = seasonPhase() === 'archive';
+  const upcoming = seasonPhase() === 'upcoming';
   const soon = all.filter(over
     ? (r) => r.end_date && r.end_date <= urgencyHorizon()
     : isUrgent).length;
@@ -1805,10 +1823,12 @@ function renderStats() {
 
   const tiles = [
     { n: all.length, k: 'restaurants' },
-    over ? { n: fmtDate(DATA.program_end), k: 'season ended' }
+    upcoming ? { n: fmtDate(DATA.season_start), k: 'season starts' }
+         : over ? { n: fmtDate(DATA.program_end), k: 'season ended' }
          : { n: daysLeft == null ? '—' : daysLeft,
              k: daysLeft === 1 ? 'day left' : 'days left' },
-    { n: soon, k: `${over ? 'ended' : 'close'} by ${fmtDate(urgencyHorizon())}`,
+    upcoming ? { n: fmtDate(DATA.program_end) || '—', k: 'season ends' }
+         : { n: soon, k: `${over ? 'ended' : 'close'} by ${fmtDate(urgencyHorizon())}`,
       cls: !over && soon ? 'crit' : null },
     { n: all.filter((r) => r.gap_basis === 'verified').length, k: 'verified gaps', cls: 'value' },
     { n: stars, k: 'michelin stars' },
@@ -1847,9 +1867,9 @@ function renderStats() {
     // both bounds on the same day == "closes exactly then"
     FILTERS.bookableBy = d.key; FILTERS.endingBy = d.key; SORT = 'gap_usd_desc';
   }), peak
-    ? `When restaurants stop serving: ${peak.n} of ${withEnd} close ${peak.label}, `
+    ? `Restaurant Week end dates: ${peak.n} of ${withEnd} on ${peak.label}, `
       + `over ${dates.length} closing date${dates.length === 1 ? '' : 's'}`
-    : 'When restaurants stop serving: no end dates in this season');
+    : 'No Restaurant Week end dates in this season');
 
   // value basis
   const basis = [
@@ -2007,7 +2027,7 @@ function renderPlan() {
       const sub = el('div', 'planMeta', meta);
       if (r.end_date) {
         sub.append(el('span', 'sep', ' · '));
-        sub.append(el('span', null, `closes ${fmtDate(r.end_date)}`));
+        sub.append(el('span', null, `${hasEnded(r) ? 'ended' : 'closes'} ${fmtDate(r.end_date)}`));
       }
       const lex = ['4', '5', '6'].map((k) => r.subway && r.subway[k]).filter((v) => v != null);
       if (lex.length) {
@@ -2122,7 +2142,7 @@ const CMP_ROWS = [
   { k: 'RW price', rw: true, get: (r) => (r.rw_price != null ? money(r.rw_price) : '—'), mono: true,
     raw: (r) => r.rw_price, bestRaw: 'min' },
   { k: 'Comparable', rw: true, get: (r) => (r.comparable_usd != null ? money(r.comparable_usd) : '—'), mono: true },
-  { k: 'Window ends', mono: true, rw: true,
+  { get k() { return windowLabel(); }, mono: true, rw: true,
     get: (r) => (r.end_date ? `${fmtDate(r.end_date)}${r.end_date_source === 'printed' ? '' : ' ?'}` : 'not stated'),
     raw: (r) => (r.end_date ? Date.parse(r.end_date) : null), bestRaw: 'max' },
   { k: 'Days', rw: true, get: (r) => r.days || '—' },
@@ -2181,7 +2201,7 @@ function renderCompare() {
   picks.forEach((r) => {
     const th = el('th');
     const a = el('a', 'cmpName', r.name);
-    a.href = `#r=${encodeURIComponent(r.slug)}`;
+    a.href = restaurantHash(r.slug);
     th.append(a);
     const rm = el('button', 'cmpRemove', '×');
     rm.type = 'button';
@@ -2679,10 +2699,11 @@ function seasonSelect() {
  *  its phase. Filters are dropped rather than carried across — a neighborhood
  *  would survive the move but "closes by Aug 21" is meaningless in it. */
 let SWITCH_SEQ = 0;   // two picks in flight: only the last one may land
-async function switchSeason(code) {
+async function switchSeason(code, fromLink = false) {
   const entry = SEASONS.find((s) => s.code === code);
-  if (!entry || (SEASON && entry.code === SEASON.code)) return;
+  if (!entry) return;
   const seq = ++SWITCH_SEQ;
+  if (SEASON && entry.code === SEASON.code) return;  // cancels an earlier pick too
   let payload;
   try {
     payload = await fetchJSON(seasonURL(entry));
@@ -2691,10 +2712,12 @@ async function switchSeason(code) {
     // Nothing has changed yet, so put the control back on the season that is
     // actually on screen rather than letting it name one that failed to load.
     renderSeasonChrome();
-    clearRows();
-    $('#rows').append(Object.assign(el('div', 'empty'), { textContent:
+    const notice = $opt('#seasonOver');
+    notice.hidden = false;
+    notice.append(el('p', null,
       `Could not load ${entry.label || entry.code} — ${err.message}. `
-      + `Still showing ${DATA.season_label || 'the season already open'}.` }));
+      + `Still showing ${DATA.season_label || 'the season already open'}.`));
+    if (fromLink) writeHash(true);
     return;
   }
   if (seq !== SWITCH_SEQ) return;   // a later pick already won
@@ -2704,10 +2727,12 @@ async function switchSeason(code) {
   EXPANDED.clear();               // slugs belong to the season they came from
   ROWS = (DATA.restaurants || []).map(prepare).concat(PLACES);
   renderSeasonChrome();
+  // The hash handler must read the incoming link before apply() rewrites it.
+  if (fromLink) return true;
   clearAll(true);
   // Re-decided, not carried: the default is a fact about the season, and boot
   // makes the same call for whichever season it opens on.
-  if (seasonPhase() !== 'archive') FILTERS.bookableBy = todayISO();
+  if (underway()) FILTERS.bookableBy = todayISO();
   apply();
 }
 
@@ -2773,7 +2798,7 @@ async function boot() {
   // Default view: everything still bookable today, biggest gap first. In the
   // archive that date matches nothing, so the season opens whole rather than
   // as "0 of 636" blamed on filters nobody set.
-  if (seasonPhase() !== 'archive') FILTERS.bookableBy = todayISO();
+  if (underway()) FILTERS.bookableBy = todayISO();
   readHash();
 
   $('#q').addEventListener('input', queueQuery);
@@ -2802,6 +2827,7 @@ async function boot() {
     apply();
   });
   BANNER = () => {
+    $('#verifiedOnly').hidden = !RESULTS.some((r) => r.gap_basis === 'verified');
     banner.hidden = isDismissed()
       || VIEW !== 'list'
       || SORT !== 'gap_usd_desc'   // only the raw-gap sort leads with estimates
@@ -2869,24 +2895,33 @@ async function boot() {
   // Changing only the hash is a same-document navigation, so boot() does not
   // re-run. Without this, pasting or editing a filter URL on an already-open
   // page silently does nothing.
-  addEventListener('hashchange', () => {
+  addEventListener('hashchange', async () => {
     const p = new URLSearchParams(location.hash.replace(/^#/, ''));
-    const one = p.get('r');
-    if (one) { openRestaurant(one); return; }   // a single-restaurant link
-    // A pasted #season= is a different payload, not a different filter set.
     const code = p.get('season');
-    if (code && SEASON && code !== SEASON.code) { switchSeason(code); return; }
-    const want = wantedView();
+    const one = p.get('r');
+    if (code && code !== SEASON.code) {
+      if (!await switchSeason(code, true)) return;
+    } else {
+      ++SWITCH_SEQ;  // staying here also supersedes any pending switch
+      if (one) {
+        setView('list');  // reveal the rows before scrolling from Compare
+        openRestaurant(one);  // only lift filters that hide the restaurant
+        return;
+      }
+    }
+    const want = one ? 'list' : wantedView();
     clearAll(true);
+    SORT = 'best';
     // The same default boot applies, for the same reason: an absent `by` is
     // "no state yet", not "cleared" -- every URL the page writes says `any`
     // explicitly. Without this, one hand-written link gave 635 rows opened in
     // a fresh tab and 636 typed into the bar of the page already showing.
-    if (seasonPhase() !== 'archive') FILTERS.bookableBy = todayISO();
+    if (underway()) FILTERS.bookableBy = todayISO();
     readHash();
     VIEW = want;          // so the writeHash() inside apply() preserves it
     apply();
-    setView(want);        // sync the DOM and open the map if needed
+    setView(VIEW);        // sync the DOM and open the map if needed
+    if (one) openRestaurant(one);
   });
 
   const wantedRestaurant = () =>
