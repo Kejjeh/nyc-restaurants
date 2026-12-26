@@ -141,6 +141,13 @@ const seasonLabel = () => {
   return typeof s === 'string' && s.trim() ? s.trim() : null;
 };
 
+// Keep the original filter values in shared URLs, even after the list closes.
+function filterLabel(key, value) {
+  if (key !== 'rw') return value;
+  const list = `${seasonLabel() || 'Restaurant Week'} list`;
+  return value === 'In this season' ? `On the ${list}` : `Not on the ${list}`;
+}
+
 const STATE = {
   data: null,
   rows: [],
@@ -236,7 +243,8 @@ const PRESETS = [
   { label: 'NYT Top 100', apply: () => setFilter('honour_held', ['NYT Top 100']) },
   { label: 'Beard winners', apply: () => setFilter('honour_held', ['James Beard winner']) },
   { label: 'All three juries agree', apply: () => { clearFilters(); STATE.threeWay = true; } },
-  { label: 'In Restaurant Week', apply: () => setFilter('rw', ['In this season']) },
+  { get label() { return seasonLabel() ? `${seasonLabel()} Restaurant Week` : 'Restaurant Week list'; },
+    apply: () => setFilter('rw', ['In this season']) },
   { label: 'Open', apply: () => setFilter('status', ['Open']) },
   { label: 'Game, offal & odd cuts',
     apply: () => setFilter('dish', ['game meats', 'foie gras', 'bone marrow',
@@ -671,7 +679,7 @@ function renderFacets() {
         STATE.shown = PAGE;
         apply();
       });
-      label.append(cb, el('span', 'facetName', val), el('span', 'facetN', String(n)));
+      label.append(cb, el('span', 'facetName', filterLabel(f.key, val)), el('span', 'facetN', String(n)));
       group.append(label);
     }
     if (hidden > 0) {
@@ -704,7 +712,7 @@ function renderActive() {
   if (STATE.place) chips.push(['One restaurant, from a link', leavePlace]);
   for (const [key, set] of STATE.filters) {
     for (const val of set) {
-      chips.push([val, () => {
+      chips.push([filterLabel(key, val), () => {
         set.delete(val);
         if (!set.size) STATE.filters.delete(key);
       }]);
@@ -956,10 +964,9 @@ function renderCoverage() {
   const label = seasonLabel();
   const programme = label ? `${label} Restaurant Week` : 'Restaurant Week';
   p.append(document.createTextNode(state === 'running'
-    ? `, ${c.in_restaurant_week} of them in ${programme} `
-      + `(${c.both} are both). `
-    : `, ${c.in_restaurant_week} of which took part in ${programme} `
-      + `(${c.both} are both). `));
+    ? `, ${c.both} of them in ${programme}. `
+    : `, ${c.both} of which took part in ${programme}. `));
+  p.append(document.createTextNode(`The Restaurant Week list includes ${c.in_restaurant_week} restaurants in total. `));
   if (state === 'ended') {
     p.append(document.createTextNode(
       `That programme ended ${fmtDate(STATE.data.program_end)}; its prices and menus are over. `

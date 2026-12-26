@@ -186,7 +186,7 @@ def main():
                    restaurants.slug) AS menu_parse_quality
            FROM restaurants ORDER BY name"""
     )
-    with open(CSV_OUT, "w", newline="") as f:
+    with open(CSV_OUT, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow([d[0] for d in cur.description])
         for r in cur:
