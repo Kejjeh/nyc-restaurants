@@ -2691,7 +2691,10 @@ function seasonSelect() {
     if (SEASON && s.code === SEASON.code) o.selected = true;
     sel.append(o);
   });
-  sel.addEventListener('change', () => switchSeason(sel.value));
+  sel.addEventListener('change', () => {
+    writeHash(true);  // a pick replaces a link still loading, and its #r
+    return switchSeason(sel.value);
+  });
   return sel;
 }
 
@@ -2896,11 +2899,16 @@ async function boot() {
   // re-run. Without this, pasting or editing a filter URL on an already-open
   // page silently does nothing.
   addEventListener('hashchange', async () => {
-    const p = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const link = location.hash;
+    const p = new URLSearchParams(link.replace(/^#/, ''));
     const code = p.get('season');
     const one = p.get('r');
-    if (code && code !== SEASON.code) {
+    // A season this site does not have reads as no season, as it does at boot.
+    if (code !== SEASON.code && SEASONS.some((s) => s.code === code)) {
       if (!await switchSeason(code, true)) return;
+      // A sort or filter changed during the wait rewrote the address for the
+      // season being left. The link is what was asked for, so put it back.
+      history.replaceState(null, '', link);
     } else {
       ++SWITCH_SEQ;  // staying here also supersedes any pending switch
       if (one) {
