@@ -1,5 +1,5 @@
 # NYC Restaurant Week Summer 2026 — Value Analysis
-**Prepared Aug 1, 2026 · Ground truth: local extract of the official nyctourism.com listing API (648 participants, pulled Jul 31, 2026) · All own-menu prices read Aug 1, 2026 · Booking window: weekdays before Aug 16 · Base: the Bronx (Manhattan / accessible Brooklyn weighted)**
+**Prepared Aug 1, 2026 · Ground truth: local extract of the official nyctourism.com listing API (648 participants, pulled Jul 31, 2026) · All own-menu prices read Aug 1, 2026 · Booking window: weekdays before Aug 16 · Weighted toward Manhattan and Brooklyn**
 
 Grades: **[A]** read directly off the restaurant's current menu · **[B]** credible secondary · **[C]** journalism · **[D]** uncorroborated · **[inferred]** derived, derivation shown. "Gap" = comparable regular cost minus RW price, per head, food only, ++ (tax/tip) excluded throughout. Gap calculations are like-for-like on course count (2-course RW vs 2-course à la carte stack, etc.); the four comparisons that were not parallel as first computed are restated in the Course-parity audit below the value table. Method note: where a suspected trap turned out to be real value (S&W steak path, Morton's dinner, Tao dinner, Ocean Prime dinner), that is reported as the finding.
 
@@ -134,7 +134,7 @@ The first pass leaned on press-covered rooms. This pass ranked all 648 participa
 
 1. **Park Ave Kitchen by David Burke — $30 lunch / $45 dinner (Midtown East).** RW 3-course lunch $30 vs their OWN everyday 3-course Express Lunch $45 → **save $15 (33%)** [A]; dinner 3v3 $62–75 → save $17–30 (27–40%) [A]. The strongest $30-tier find in the dataset.
 2. **The Terrace and Outdoor Gardens, Times Square EDITION (701 7th Ave) — $45 lunch / $60 dinner, ends Aug 16.** John Fraser rooftop garden; lunch 3v3 $64–77 → **save $19–32 (30–42%)** [A].
-3. **Code Red, Laconia, the Bronx — $45 dinner (their own page says $50 — confirm at booking).** 5-item like-for-like $78 → **save $28–33 (36–42%)** [A] via the branzino path. Best value in your borough; watch the 18% auto-grat + 3% card fee.
+3. **Code Red, Laconia, the Bronx — $45 dinner (their own page says $50 — confirm at booking).** 5-item like-for-like $78 → **save $28–33 (36–42%)** [A] via the branzino path. Watch the 18% auto-grat + 3% card fee.
 4. **La Baraka, Little Neck, Queens — $30 three-course dinner** (with escargot) vs their own everyday $45.95 prix fixe → **save ~$16–21 (35–41%)** [B+ — OpenTable menu dated Apr 2025, flagged pre-2026, corroborated by 2026 reviews + own site]. Skip their $30 RW *lunch* — the everyday lunch buffet is $18.95.
 5. **Sant Ambroeus Brookfield Place — $45 lunch** vs 3-course stacks $69–83 → **save $24–38 (35–46%)** [B — delivery-menu prices; own site publishes none; real gap a few dollars smaller]. Honorable mention: **Anassa Taverna Astoria** ($45 dinner, save 20–35% [A]).
 
@@ -193,7 +193,7 @@ The v1 sweep missed prices hidden in script-embedded JSON and JS-rendered menus.
 2. **53 — $45 SUNDAY dim sum brunch (Midtown, ends Aug 16).** vs their standing $78 brunch prix fixe → **save $33 (42%)** in the Altamarea MoMA room [A]. Best single Sunday booking found anywhere in this project.
 3. **Lincoln Ristorante — $60 dinner** → save up to ~$34 (36%) [A]; but own site says **Tue–Sat, ends Aug 15** (contradicts listing's Sunday flag).
 4. **Four Twenty Five — $60 dinner (Sun ✓)** → save up to ~$36 [A]; **Cosme — $60 dinner (Sun ✓)** → save up to ~$38 (duck carnitas is a separate $115 to-share) [A]; **Tuome (★) — $60 Tue–Fri** → modest real savings incl. the $43 crab [A].
-5. Outer-borough: **Il Nonno (Astoria) $45 dinner** ~33–38% off [A]; **When in Bangkok (Flushing) $30/$45**, ~24–29% off, printed thru Sep 6, Q44 from the Bronx [A]; **Moono (K-town, Michelin rec) $60** → 20–23% (whole-table rule; take the +$10 galbi-jjim) [A].
+5. Outer-borough: **Il Nonno (Astoria) $45 dinner** ~33–38% off [A]; **When in Bangkok (Flushing) $30/$45**, ~24–29% off, printed thru Sep 6 [A]; **Moono (K-town, Michelin rec) $60** → 20–23% (whole-table rule; take the +$10 galbi-jjim) [A].
 
 ## New traps and debunks
 
