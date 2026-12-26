@@ -247,7 +247,7 @@ async function dashboard(fromRoster) {
   p.click('#clearBtn');
   const quick = p.$$('#presets .preset').map((b) => [b.firstChild.textContent, p.text(b.querySelector('.c'))]);
   const kept = quick.filter(([label, n]) => { p.press(label, '#presets .preset'); const ok = shown() === n; p.press(label, '#presets .preset'); return !ok; });
-  same('quick views deliver their counts', [quick.map((q) => q.join(' ')), kept], [['The 15 1', 'Closing soon 1', 'Verified gaps 4', '4/5/6 1', 'Sunday 1', 'Michelin 1', 'Top awards 1'], []]);
+  same('quick views deliver their counts', [quick.map((q) => q.join(' ')), kept], [['Ranked picks 1', 'Closing soon 1', 'Verified gaps 4', '4/5/6 1', 'Sunday 1', 'Michelin 1', 'Top awards 1'], []]);
   p.set('#sort', 'best', 'change');
   p.quiet('filters and quick views');
 

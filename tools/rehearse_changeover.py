@@ -17,6 +17,7 @@ What it can't show: the crawl itself, and what the real listing looks like.
 """
 import datetime
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -58,7 +59,10 @@ def tests(copy):
 
 
 def run(copy, *cmd, name=None):
-    p = subprocess.run([sys.executable, *cmd], cwd=copy, capture_output=True, text=True, encoding="utf-8")
+    # encoding controls the reader only. Windows Python otherwise writes its
+    # local code page to a pipe, even when the console itself uses Unicode.
+    p = subprocess.run([sys.executable, *cmd], cwd=copy, capture_output=True, encoding="utf-8",
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     ok = p.returncode == 0
     print(f"  {'ok  ' if ok else 'FAIL'}  {name or ' '.join(cmd)}", flush=True)
     if not ok:
